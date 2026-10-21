@@ -10,33 +10,80 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CollectionRouteImport } from './routes/collection'
+import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as PlayRouteImport } from './routes/play'
+import { Route as ExploreStoreStoreIdRouteImport } from './routes/explore_.store.$storeId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CollectionRoute = CollectionRouteImport.update({
+  id: '/collection',
+  path: '/collection',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExploreRoute = ExploreRouteImport.update({
+  id: '/explore',
+  path: '/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlayRoute = PlayRouteImport.update({
+  id: '/play',
+  path: '/play',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExploreStoreStoreIdRoute = ExploreStoreStoreIdRouteImport.update({
+  id: '/explore_/store/$storeId',
+  path: '/explore/store/$storeId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/collection': typeof CollectionRoute
+  '/explore': typeof ExploreRoute
+  '/play': typeof PlayRoute
+  '/explore/store/$storeId': typeof ExploreStoreStoreIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/collection': typeof CollectionRoute
+  '/explore': typeof ExploreRoute
+  '/play': typeof PlayRoute
+  '/explore/store/$storeId': typeof ExploreStoreStoreIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/collection': typeof CollectionRoute
+  '/explore': typeof ExploreRoute
+  '/play': typeof PlayRoute
+  '/explore_/store/$storeId': typeof ExploreStoreStoreIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    '/' | '/collection' | '/explore' | '/play' | '/explore/store/$storeId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/collection' | '/explore' | '/play' | '/explore/store/$storeId'
+  id:
+    | '__root__'
+    | '/'
+    | '/collection'
+    | '/explore'
+    | '/play'
+    | '/explore_/store/$storeId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CollectionRoute: typeof CollectionRoute
+  ExploreRoute: typeof ExploreRoute
+  PlayRoute: typeof PlayRoute
+  ExploreStoreStoreIdRoute: typeof ExploreStoreStoreIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +95,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/collection': {
+      id: '/collection'
+      path: '/collection'
+      fullPath: '/collection'
+      preLoaderRoute: typeof CollectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/explore': {
+      id: '/explore'
+      path: '/explore'
+      fullPath: '/explore'
+      preLoaderRoute: typeof ExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/play': {
+      id: '/play'
+      path: '/play'
+      fullPath: '/play'
+      preLoaderRoute: typeof PlayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/explore_/store/$storeId': {
+      id: '/explore_/store/$storeId'
+      path: '/explore/store/$storeId'
+      fullPath: '/explore/store/$storeId'
+      preLoaderRoute: typeof ExploreStoreStoreIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CollectionRoute: CollectionRoute,
+  ExploreRoute: ExploreRoute,
+  PlayRoute: PlayRoute,
+  ExploreStoreStoreIdRoute: ExploreStoreStoreIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
