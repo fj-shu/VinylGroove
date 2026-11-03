@@ -25,7 +25,7 @@ export function Turntable({ record }: { record: Record }) {
   const progress = onRecord ? (angle - START) / (END - START) : 0;
   const elapsed = progress * total;
   let acc = 0, trackIdx = -1;
-  if (onRecord) for (let i = 0; i < tracks.length; i++) { if (elapsed < acc + tracks[i].seconds || i === tracks.length - 1) { trackIdx = i; break; } acc += tracks[i].seconds; }
+  if (onRecord) for (let i = 0; i < tracks.length; i++) { if (elapsed < acc + tracks[i]!.seconds || i === tracks.length - 1) { trackIdx = i; break; } acc += tracks[i]!.seconds; }
   const playing = onRecord && !dragging && !flipping && progress < 1;
 
   useEffect(() => { audio.current = new VinylAudio(); return () => audio.current?.stop(); }, []);
@@ -33,7 +33,7 @@ export function Turntable({ record }: { record: Record }) {
 
   // audio follows the needle
   useEffect(() => {
-    if (playing && trackIdx >= 0) audio.current?.play(tracks[trackIdx].seed);
+    if (playing && trackIdx >= 0) audio.current?.play(tracks[trackIdx]!.seed);
     else audio.current?.stop();
   }, [playing, trackIdx, tracks]);
 
@@ -120,7 +120,7 @@ export function Turntable({ record }: { record: Record }) {
       <div className="flex w-full max-w-[460px] items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-display text-sm text-accent">
-            {trackIdx >= 0 ? `${side}${trackIdx + 1}. ${tracks[trackIdx].title}` : "Needle up"}
+            {trackIdx >= 0 ? `${side}${trackIdx + 1}. ${tracks[trackIdx]!.title}` : "Needle up"}
           </p>
           <p className="text-xs text-muted-foreground">{fmt(Math.floor(elapsed))} / {fmt(total)} · Side {side}</p>
         </div>
