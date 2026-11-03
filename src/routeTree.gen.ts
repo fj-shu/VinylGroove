@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CollectionRouteImport } from './routes/collection'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as PlayRouteImport } from './routes/play'
+import { Route as SpotifyRouteImport } from './routes/spotify'
 import { Route as ExploreStoreStoreIdRouteImport } from './routes/explore_.store.$storeId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const PlayRoute = PlayRouteImport.update({
   path: '/play',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SpotifyRoute = SpotifyRouteImport.update({
+  id: '/spotify',
+  path: '/spotify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExploreStoreStoreIdRoute = ExploreStoreStoreIdRouteImport.update({
   id: '/explore_/store/$storeId',
   path: '/explore/store/$storeId',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/collection': typeof CollectionRoute
   '/explore': typeof ExploreRoute
   '/play': typeof PlayRoute
+  '/spotify': typeof SpotifyRoute
   '/explore/store/$storeId': typeof ExploreStoreStoreIdRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/collection': typeof CollectionRoute
   '/explore': typeof ExploreRoute
   '/play': typeof PlayRoute
+  '/spotify': typeof SpotifyRoute
   '/explore/store/$storeId': typeof ExploreStoreStoreIdRoute
 }
 export interface FileRoutesById {
@@ -61,20 +69,33 @@ export interface FileRoutesById {
   '/collection': typeof CollectionRoute
   '/explore': typeof ExploreRoute
   '/play': typeof PlayRoute
+  '/spotify': typeof SpotifyRoute
   '/explore_/store/$storeId': typeof ExploreStoreStoreIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/collection' | '/explore' | '/play' | '/explore/store/$storeId'
+    | '/'
+    | '/collection'
+    | '/explore'
+    | '/play'
+    | '/spotify'
+    | '/explore/store/$storeId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/collection' | '/explore' | '/play' | '/explore/store/$storeId'
+  to:
+    | '/'
+    | '/collection'
+    | '/explore'
+    | '/play'
+    | '/spotify'
+    | '/explore/store/$storeId'
   id:
     | '__root__'
     | '/'
     | '/collection'
     | '/explore'
     | '/play'
+    | '/spotify'
     | '/explore_/store/$storeId'
   fileRoutesById: FileRoutesById
 }
@@ -83,6 +104,7 @@ export interface RootRouteChildren {
   CollectionRoute: typeof CollectionRoute
   ExploreRoute: typeof ExploreRoute
   PlayRoute: typeof PlayRoute
+  SpotifyRoute: typeof SpotifyRoute
   ExploreStoreStoreIdRoute: typeof ExploreStoreStoreIdRoute
 }
 
@@ -116,6 +138,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/spotify': {
+      id: '/spotify'
+      path: '/spotify'
+      fullPath: '/spotify'
+      preLoaderRoute: typeof SpotifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/explore_/store/$storeId': {
       id: '/explore_/store/$storeId'
       path: '/explore/store/$storeId'
@@ -131,6 +160,7 @@ const rootRouteChildren: RootRouteChildren = {
   CollectionRoute: CollectionRoute,
   ExploreRoute: ExploreRoute,
   PlayRoute: PlayRoute,
+  SpotifyRoute: SpotifyRoute,
   ExploreStoreStoreIdRoute: ExploreStoreStoreIdRoute,
 }
 export const routeTree = rootRouteImport

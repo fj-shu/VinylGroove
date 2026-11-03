@@ -82,6 +82,7 @@ function RootShell({ children }: { children: ReactNode }) {
 const NAV = [
   { to: "/collection", label: "Collection" },
   { to: "/play", label: "Play" },
+  { to: "/spotify", label: "Spotify" },
   { to: "/explore", label: "Explore" },
 ] as const;
 
