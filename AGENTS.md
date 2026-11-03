@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Demo catalog is deterministic: records/stores are regenerated from their id in src/lib/records.ts, so ids are the only thing stored. Why: no backend yet, ids stay stable.
+- Collection persists in localStorage via src/lib/collection.ts, loaded after mount. Why: avoids SSR hydration mismatch.
