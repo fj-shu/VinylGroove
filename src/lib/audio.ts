@@ -50,17 +50,17 @@ export class VinylAudio {
   private schedule() {
     const ctx = this.ctx!;
     const r = rng(this.seed);
-    const scale = SCALES[Math.floor(r() * SCALES.length)];
+    const scale = SCALES[Math.floor(r() * SCALES.length)]!;
     const root = 196 * Math.pow(2, Math.floor(r() * 7) / 12);
     const bpm = 70 + Math.floor(r() * 50);
-    const pattern = Array.from({ length: 16 }, () => (r() > 0.35 ? scale[Math.floor(r() * scale.length)] + (r() > 0.8 ? 12 : 0) : null));
-    const bass = Array.from({ length: 4 }, () => scale[Math.floor(r() * 3) * 2 % scale.length]);
-    const wave: OscillatorType = (["triangle", "sine", "square"] as const)[Math.floor(r() * 3)];
+    const pattern = Array.from({ length: 16 }, () => (r() > 0.35 ? scale[Math.floor(r() * scale.length)]! + (r() > 0.8 ? 12 : 0) : null));
+    const bass = Array.from({ length: 4 }, () => scale[Math.floor(r() * 3) * 2 % scale.length]!);
+    const wave: OscillatorType = (["triangle", "sine", "square"] as const)[Math.floor(r() * 3)]!;
     const dur = 60 / bpm / 2;
     while (this.nextTime < ctx.currentTime + 0.2) {
       const n = pattern[this.step % 16];
-      if (n !== null) this.note(root * Math.pow(2, n / 12), this.nextTime, dur * 0.9, wave, 0.18);
-      if (this.step % 4 === 0) this.note((root / 2) * Math.pow(2, bass[(this.step / 4) % 4 | 0] / 12), this.nextTime, dur * 3.5, "sine", 0.3);
+      if (n != null) this.note(root * Math.pow(2, n / 12), this.nextTime, dur * 0.9, wave, 0.18);
+      if (this.step % 4 === 0) this.note((root / 2) * Math.pow(2, bass[(this.step / 4) % 4 | 0]! / 12), this.nextTime, dur * 3.5, "sine", 0.3);
       this.step++;
       this.nextTime += dur;
     }

@@ -6,7 +6,7 @@ import { Sleeve } from "@/components/Sleeve";
 import { RecordCover } from "@/components/RecordCover";
 
 export const Route = createFileRoute("/play")({
-  validateSearch: (s: Record<string, unknown>) => ({ record: typeof s.record === "string" ? s.record : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({ record: typeof s["record"] === "string" ? (s["record"] as string) : undefined }),
   head: () => ({
     meta: [
       { title: "Turntable — Wax Universe" },

@@ -2,13 +2,13 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { WORLD, storesFor } from "@/lib/records";
 import { WorldMap } from "@/components/WorldMap";
 
-type Search = { continent?: string; country?: string; city?: string };
+type Search = { continent?: string | undefined; country?: string | undefined; city?: string | undefined };
 
 export const Route = createFileRoute("/explore")({
   validateSearch: (s: Record<string, unknown>): Search => ({
-    continent: typeof s.continent === "string" ? s.continent : undefined,
-    country: typeof s.country === "string" ? s.country : undefined,
-    city: typeof s.city === "string" ? s.city : undefined,
+    continent: typeof s["continent"] === "string" ? (s["continent"] as string) : undefined,
+    country: typeof s["country"] === "string" ? (s["country"] as string) : undefined,
+    city: typeof s["city"] === "string" ? (s["city"] as string) : undefined,
   }),
   head: () => ({
     meta: [

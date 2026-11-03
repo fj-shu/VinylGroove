@@ -32,7 +32,7 @@ export function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const pick = <T,>(r: () => number, arr: readonly T[]) => arr[Math.floor(r() * arr.length)];
+const pick = <T,>(r: () => number, arr: readonly T[]): T => arr[Math.floor(r() * arr.length)]!;
 
 const WORDS = ["Midnight", "Velvet", "Harbor", "Echo", "Amber", "Paper", "Moon", "Static", "Garden", "Neon", "Slow", "Golden", "Distant", "Salt", "Copper", "Wild", "Quiet", "Electric", "Summer", "Blue", "Tide", "Smoke", "Orbit", "River", "Glass", "Dust", "Highway", "Lantern", "Satellite", "Rain"];
 const NOUNS = ["Sessions", "Dreams", "Avenue", "Radio", "Hours", "Machines", "Letters", "Waves", "Fever", "Signals", "Motel", "Rooms", "Parade", "Weather", "Postcards", "Sunrise", "Archive", "Tapes", "Gardens", "Express"];
