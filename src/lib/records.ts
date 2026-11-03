@@ -144,6 +144,7 @@ export function findStore(storeId: string): Store | undefined {
   for (const c of WORLD) for (const co of c.countries) for (const city of co.cities) {
     if (storeId.startsWith(slug(city) + "~")) return storesFor(co.name, city).find((s) => s.id === storeId);
   }
+  return undefined;
 }
 
 export function storeCrate(storeId: string, genre: Genre): Record[] {
