@@ -78,7 +78,7 @@ function SpotifyPage() {
   const search = async () => {
     setError("");
     try {
-      const r = await sp.api<{ albums: { items: Album[] } }>(`/search?type=album&limit=12&q=${encodeURIComponent(q)}`);
+      const r = await sp.api<{ albums: { items: Album[] } }>(`/search?type=album&limit=10&q=${encodeURIComponent(q.trim())}`);
       setAlbums(r.albums.items.filter(Boolean));
     } catch (e) { setError((e as Error).message); }
   };
