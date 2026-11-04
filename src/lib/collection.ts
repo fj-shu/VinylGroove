@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 export type Box = { id: string; name: string; recordIds: string[] };
+// Keep the legacy storage key so the VinylGroove rename preserves existing collections.
 const KEY = "wax-universe-collection";
 const DEFAULT: Box[] = [
   { id: "first", name: "First Crate", recordIds: ["starter.jazz.1", "starter.soul-funk.2", "starter.city-pop.3"] },
