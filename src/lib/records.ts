@@ -13,6 +13,11 @@ export type Record = {
   pattern: number;
   sides: { A: Track[]; B: Track[] };
   label: string;
+  source?: 'discogs';
+  coverUrl?: string;
+  country?: string;
+  discogsUrl?: string;
+  tracklist?: { position: string; title: string; duration: string }[];
 };
 
 export function hash(str: string) {
