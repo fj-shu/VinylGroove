@@ -13,12 +13,12 @@ export const Route = createFileRoute("/explore_/store/$storeId")({
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
-          { title: `${loaderData.store.name}, ${loaderData.store.city} — Wax Universe` },
+          { title: `${loaderData.store.name}, ${loaderData.store.city} — VinylGroove` },
           { name: "description", content: `Dig through the crates at ${loaderData.store.name} in ${loaderData.store.city}.` },
-          { property: "og:title", content: `${loaderData.store.name} — Wax Universe` },
+          { property: "og:title", content: `${loaderData.store.name} — VinylGroove` },
           { property: "og:description", content: `Record shop in ${loaderData.store.city}, ${loaderData.store.country}.` },
         ]
-      : [{ title: "Record shop — Wax Universe" }, { name: "robots", content: "noindex" }],
+      : [{ title: "Record shop — VinylGroove" }, { name: "robots", content: "noindex" }],
   }),
   component: StorePage,
 });

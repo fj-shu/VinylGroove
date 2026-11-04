@@ -51,7 +51,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Wax Universe" },
+      { title: "VinylGroove" },
       { name: "description", content: "Bringing the unique experience of vinyl to digital music." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -94,7 +94,7 @@ function RootComponent() {
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <Link to="/" className="flex items-center gap-2 font-display text-sm font-bold">
             <span className="inline-block h-5 w-5 rounded-full vinyl-disc ring-2 ring-copper" />
-            WAX UNIVERSE
+            VinylGroove
           </Link>
           <div className="flex gap-1">
             {NAV.map((n) => (

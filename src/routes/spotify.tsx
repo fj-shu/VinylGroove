@@ -5,9 +5,9 @@ import * as sp from "@/lib/spotify";
 export const Route = createFileRoute("/spotify")({
   head: () => ({
     meta: [
-      { title: "Spotify test deck — Wax Universe" },
-      { name: "description", content: "Connect Spotify and test real album playback on the Wax Universe turntable." },
-      { property: "og:title", content: "Spotify test deck — Wax Universe" },
+      { title: "Spotify test deck — VinylGroove" },
+      { name: "description", content: "Connect Spotify and test real album playback on the VinylGroove turntable." },
+      { property: "og:title", content: "Spotify test deck — VinylGroove" },
       { property: "og:description", content: "Test real album playback through Spotify." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -56,7 +56,7 @@ function SpotifyPage() {
     void sp.loadSdk().then(() => {
       if (cancelled) return;
       const S = (window as unknown as { Spotify: { Player: new (o: object) => SpPlayer } }).Spotify;
-      const p = new S.Player({ name: "Wax Universe Turntable", getOAuthToken: (cb: (t: string) => void) => void sp.getToken().then((t) => t && cb(t)), volume: 0.8 });
+      const p = new S.Player({ name: "VinylGroove Turntable", getOAuthToken: (cb: (t: string) => void) => void sp.getToken().then((t) => t && cb(t)), volume: 0.8 });
       p.addListener("ready", ({ device_id }: { device_id: string }) => setDeviceId(device_id));
       p.addListener("player_state_changed", (s: PlayerState) => setState(s));
       p.addListener("account_error", () => setError("Spotify Premium is required for playback."));

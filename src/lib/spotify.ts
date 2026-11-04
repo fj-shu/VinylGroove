@@ -1,6 +1,6 @@
 // Spotify PKCE auth + Web API helpers (browser only; call from effects/handlers).
 const SCOPES = "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state";
-const K = { client: "wax.spotify.clientId", verifier: "wax.spotify.verifier", token: "wax.spotify.token" };
+const K = { client: "vinylgroove.spotify.clientId", verifier: "vinylgroove.spotify.verifier", token: "vinylgroove.spotify.token" };
 
 export const redirectUri = () => `${window.location.origin}/spotify`;
 export const getClientId = () => localStorage.getItem(K.client) ?? "";
