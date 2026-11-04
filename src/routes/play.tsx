@@ -9,9 +9,9 @@ export const Route = createFileRoute("/play")({
   validateSearch: (s: Record<string, unknown>) => ({ record: typeof s["record"] === "string" ? (s["record"] as string) : undefined }),
   head: () => ({
     meta: [
-      { title: "Turntable — Wax Universe" },
+      { title: "Turntable — VinylGroove" },
       { name: "description", content: "Drop the needle, admire the sleeve and flip the record on a virtual turntable." },
-      { property: "og:title", content: "Turntable — Wax Universe" },
+      { property: "og:title", content: "Turntable — VinylGroove" },
       { property: "og:description", content: "Drop the needle, admire the sleeve and flip the record." },
     ],
   }),

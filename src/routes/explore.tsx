@@ -12,9 +12,9 @@ export const Route = createFileRoute("/explore")({
   }),
   head: () => ({
     meta: [
-      { title: "Explore Record Shops — Wax Universe" },
+      { title: "Explore Record Shops — VinylGroove" },
       { name: "description", content: "Travel the world map, choose a city and walk into its record shops to dig through crates." },
-      { property: "og:title", content: "Explore Record Shops — Wax Universe" },
+      { property: "og:title", content: "Explore Record Shops — VinylGroove" },
       { property: "og:description", content: "Choose a city and dig through its record shops." },
     ],
   }),

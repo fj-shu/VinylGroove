@@ -7,9 +7,9 @@ import { RecordCover } from "@/components/RecordCover";
 export const Route = createFileRoute("/collection")({
   head: () => ({
     meta: [
-      { title: "Your Collection — Wax Universe" },
+      { title: "Your Collection — VinylGroove" },
       { name: "description", content: "Your boxes of vinyl records, one box at a time." },
-      { property: "og:title", content: "Your Collection — Wax Universe" },
+      { property: "og:title", content: "Your Collection — VinylGroove" },
       { property: "og:description", content: "Your boxes of vinyl records, one box at a time." },
     ],
   }),

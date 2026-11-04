@@ -4,9 +4,9 @@ import hero from "@/assets/hero-shop.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Wax Universe — Vinyl for the digital age" },
+      { title: "VinylGroove — Vinyl for the digital age" },
       { name: "description", content: "Collect records you love, discover new sounds in record shops around the world, and build your own music universe." },
-      { property: "og:title", content: "Wax Universe — Vinyl for the digital age" },
+      { property: "og:title", content: "VinylGroove — Vinyl for the digital age" },
       { property: "og:description", content: "Collect records, dig crates in shops worldwide, and play them on a real-feeling turntable." },
     ],
   }),
