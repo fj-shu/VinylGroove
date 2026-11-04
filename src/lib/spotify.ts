@@ -2,6 +2,24 @@
 const SCOPES = "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state";
 const K = { client: "vinylgroove.spotify.clientId", verifier: "vinylgroove.spotify.verifier", token: "vinylgroove.spotify.token" };
 
+// One-time copy from the pre-rename "wax." keys so an existing setup keeps working.
+function migrateKeys() {
+  const legacy: Record<string, string> = {
+    client: "wax.spotify.clientId",
+    verifier: "wax.spotify.verifier",
+    token: "wax.spotify.token",
+  };
+  for (const [k, old] of Object.entries(legacy)) {
+    const key = k as keyof typeof K;
+    try {
+      if (!localStorage.getItem(K[key]) && localStorage.getItem(old)) {
+        localStorage.setItem(K[key], localStorage.getItem(old) as string);
+      }
+    } catch {}
+  }
+}
+migrateKeys();
+
 export const redirectUri = () => `${window.location.origin}/spotify`;
 export const getClientId = () => localStorage.getItem(K.client) ?? "";
 export const setClientId = (id: string) => localStorage.setItem(K.client, id.trim());
