@@ -1,8 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { WORLD, storesFor } from "@/lib/records";
 import { WorldMap } from "@/components/WorldMap";
+import { RegionalMap } from "@/components/RegionalMap";
+import { getExplorationMap } from "@/lib/exploration-map";
 
-type Search = { continent?: string | undefined; country?: string | undefined; city?: string | undefined };
+type Search = {
+  continent?: string | undefined;
+  country?: string | undefined;
+  city?: string | undefined;
+};
 
 export const Route = createFileRoute("/explore")({
   validateSearch: (s: Record<string, unknown>): Search => ({
@@ -10,10 +16,20 @@ export const Route = createFileRoute("/explore")({
     country: typeof s["country"] === "string" ? (s["country"] as string) : undefined,
     city: typeof s["city"] === "string" ? (s["city"] as string) : undefined,
   }),
+  loaderDeps: ({ search }) => ({ continent: search.continent, country: search.country }),
+  loader: async ({ deps }) => {
+    const continent = WORLD.find((c) => c.id === deps.continent);
+    const country = continent?.countries.find((c) => c.name === deps.country);
+    return { map: continent ? await getExplorationMap(continent.id, country?.name) : null };
+  },
   head: () => ({
     meta: [
       { title: "Explore Record Shops — VinylGroove" },
-      { name: "description", content: "Travel the world map, choose a city and walk into its record shops to dig through crates." },
+      {
+        name: "description",
+        content:
+          "Travel the world map, choose a city and walk into its record shops to dig through crates.",
+      },
       { property: "og:title", content: "Explore Record Shops — VinylGroove" },
       { property: "og:description", content: "Choose a city and dig through its record shops." },
     ],
@@ -22,10 +38,12 @@ export const Route = createFileRoute("/explore")({
 });
 
 function ExplorePage() {
-  const { continent, country, city } = Route.useSearch();
+  const { continent, country, city: requestedCity } = Route.useSearch();
+  const { map } = Route.useLoaderData();
   const navigate = useNavigate({ from: "/explore" });
   const cont = WORLD.find((c) => c.id === continent);
   const co = cont?.countries.find((c) => c.name === country);
+  const city = co?.cities.includes(requestedCity ?? "") ? requestedCity : undefined;
 
   const crumbs = [
     { label: "World", search: {} },
@@ -41,7 +59,17 @@ function ExplorePage() {
         {crumbs.map((c, i) => (
           <span key={i} className="flex items-center gap-2">
             {i > 0 && <span className="text-muted-foreground">/</span>}
-            <Link to="/explore" search={c.search} className={i === crumbs.length - 1 ? "text-foreground" : "text-muted-foreground hover:text-accent"}>{c.label}</Link>
+            <Link
+              to="/explore"
+              search={c.search}
+              className={
+                i === crumbs.length - 1
+                  ? "text-foreground"
+                  : "text-muted-foreground hover:text-accent"
+              }
+            >
+              {c.label}
+            </Link>
           </span>
         ))}
       </nav>
@@ -49,51 +77,100 @@ function ExplorePage() {
       <div className="mt-8">
         {!cont && (
           <>
-            <p className="mb-4 text-muted-foreground">Where do you want to go digging today? Pick a continent.</p>
-            <WorldMap names={Object.fromEntries(WORLD.map((c) => [c.id, c.name]))} onPick={(id) => navigate({ search: { continent: id } })} />
+            <p className="mb-4 text-muted-foreground">
+              Where do you want to go digging today? Pick a continent.
+            </p>
+            <WorldMap
+              names={Object.fromEntries(WORLD.map((c) => [c.id, c.name]))}
+              onPick={(id) => navigate({ search: { continent: id } })}
+            />
           </>
         )}
-        {cont && !co && (
-          <Grid items={cont.countries.map((c) => ({ key: c.name, title: c.name, sub: `${c.cities.length} cities`, search: { continent, country: c.name } }))} />
+        {cont && !co && map && (
+          <>
+            <p className="mb-4 text-muted-foreground">
+              Pick a highlighted country to find your next record shop.
+            </p>
+            <RegionalMap
+              key={cont.id}
+              map={map}
+              name={cont.name}
+              level="country"
+              destinations={cont.countries.map((c) => ({
+                id: c.name,
+                name: c.name,
+                detail: `${c.cities.length} cities to explore`,
+              }))}
+              onPick={(name) => navigate({ search: { continent, country: name } })}
+            />
+          </>
         )}
-        {co && !city && (
-          <Grid items={co.cities.map((c) => ({ key: c, title: c, sub: `${storesFor(co.name, c).length} record shops`, search: { continent, country, city: c } }))} />
+        {co && map && (
+          <>
+            <p className="mb-4 text-muted-foreground">
+              Explore {co.name}. Pick a city on the map to start digging.
+            </p>
+            <RegionalMap
+              key={co.name}
+              map={map}
+              name={co.name}
+              level="city"
+              selected={city}
+              destinations={co.cities.map((c) => ({
+                id: c,
+                name: c,
+                detail: `${storesFor(co.name, c).length} record shops`,
+              }))}
+              onPick={(name) =>
+                navigate({ search: { continent, country, city: name }, hash: "record-shops" })
+              }
+            />
+          </>
         )}
         {co && city && (
-          <div className="space-y-4">
-            <p className="text-muted-foreground">Record shops in {city}. Every crate is a mystery until you walk in.</p>
+          <section
+            id="record-shops"
+            className="mt-10 scroll-mt-24 space-y-4"
+            aria-label={`Record shops in ${city}`}
+          >
+            <h2 className="text-2xl font-bold">Record shops in {city}</h2>
+            <p className="text-muted-foreground">Every crate is a mystery until you walk in.</p>
             {storesFor(co.name, city).map((s) => (
-              <Link key={s.id} to="/explore/store/$storeId" params={{ storeId: s.id }}
-                className="group flex flex-col gap-3 rounded-lg border bg-card p-5 transition hover:border-primary sm:flex-row sm:items-center sm:justify-between">
+              <Link
+                key={s.id}
+                to="/explore/store/$storeId"
+                params={{ storeId: s.id }}
+                className="group flex flex-col gap-3 rounded-lg border bg-card p-5 transition hover:border-primary sm:flex-row sm:items-center sm:justify-between"
+              >
                 <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-wood font-display text-lg font-bold text-cream">{s.name[0]}</div>
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-wood font-display text-lg font-bold text-cream">
+                    {s.name[0]}
+                  </div>
                   <div>
                     <h3 className="text-lg font-bold group-hover:text-accent">{s.name}</h3>
-                    <p className="text-sm text-muted-foreground">{s.street} · since {s.since}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {s.recordCount !== undefined
+                        ? `${s.recordCount} curated albums · Simulated audio`
+                        : `${s.street} · since ${s.since}`}
+                    </p>
                     <p className="text-sm italic text-foreground/70">{s.vibe}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1 sm:max-w-xs sm:justify-end">
-                  {s.genres.map((g) => <span key={g} className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">{g}</span>)}
+                  {s.genres.map((g) => (
+                    <span
+                      key={g}
+                      className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground"
+                    >
+                      {g}
+                    </span>
+                  ))}
                 </div>
               </Link>
             ))}
-          </div>
+          </section>
         )}
       </div>
-    </div>
-  );
-}
-
-function Grid({ items }: { items: { key: string; title: string; sub: string; search: Search }[] }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((i) => (
-        <Link key={i.key} to="/explore" search={i.search} className="group rounded-lg border bg-card p-6 transition hover:-translate-y-1 hover:border-primary">
-          <h3 className="text-xl font-bold group-hover:text-accent">{i.title}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{i.sub} →</p>
-        </Link>
-      ))}
     </div>
   );
 }

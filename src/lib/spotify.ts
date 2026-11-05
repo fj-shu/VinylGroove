@@ -1,94 +1,292 @@
 // Spotify PKCE auth + Web API helpers (browser only; call from effects/handlers).
-const SCOPES = "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state";
-const K = { client: "vinylgroove.spotify.clientId", verifier: "vinylgroove.spotify.verifier", token: "vinylgroove.spotify.token" };
+const SCOPES =
+  "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state";
+// Keep legacy storage keys to preserve Spotify connections when the app is renamed.
+const K = {
+  client: "wax.spotify.clientId",
+  verifier: "wax.spotify.verifier",
+  token: "wax.spotify.token",
+  oauth: "vinylgroove.spotify.oauth",
+};
 
-// One-time copy from the pre-rename "wax." keys so an existing setup keeps working.
-function migrateKeys() {
-  const legacy: Record<string, string> = {
-    client: "wax.spotify.clientId",
-    verifier: "wax.spotify.verifier",
-    token: "wax.spotify.token",
-  };
-  for (const [k, old] of Object.entries(legacy)) {
-    const key = k as keyof typeof K;
-    try {
-      if (!localStorage.getItem(K[key]) && localStorage.getItem(old)) {
-        localStorage.setItem(K[key], localStorage.getItem(old) as string);
-      }
-    } catch {}
-  }
-}
-migrateKeys();
+export type PlaybackState = {
+  paused: boolean;
+  position: number;
+  duration: number;
+  track_window: { current_track: { id: string; uri: string; name: string } };
+};
+type PlayerEvents = {
+  ready: { device_id: string };
+  not_ready: { device_id: string };
+  player_state_changed: PlaybackState | null;
+  account_error: { message: string };
+  authentication_error: { message: string };
+  initialization_error: { message: string };
+  playback_error: { message: string };
+  autoplay_failed: undefined;
+};
+export type SpotifyPlayer = {
+  connect(): Promise<boolean>;
+  disconnect(): void;
+  pause(): Promise<void>;
+  resume(): Promise<void>;
+  seek(ms: number): Promise<void>;
+  activateElement(): Promise<void>;
+  getCurrentState(): Promise<PlaybackState | null>;
+  addListener<E extends keyof PlayerEvents>(
+    event: E,
+    callback: (value: PlayerEvents[E]) => void,
+  ): boolean;
+  removeListener<E extends keyof PlayerEvents>(
+    event: E,
+    callback: (value: PlayerEvents[E]) => void,
+  ): boolean;
+};
 
 export const redirectUri = () => `${window.location.origin}/spotify`;
-export const getClientId = () => localStorage.getItem(K.client) ?? "";
-export const setClientId = (id: string) => localStorage.setItem(K.client, id.trim());
+export const getClientId = () =>
+  localStorage.getItem(K.client) || import.meta.env["VITE_SPOTIFY_CLIENT_ID"]?.trim() || "";
+let authVersion = 0;
+export const setClientId = (id: string) => {
+  if (id.trim() !== getClientId()) logout();
+  localStorage.setItem(K.client, id.trim());
+};
 
 function b64url(bytes: ArrayBuffer | Uint8Array) {
-  return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
-export async function login() {
+export function safeReturnTo(path: unknown) {
+  if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return "/spotify";
+  try {
+    const url = new URL(path, window.location.origin);
+    return url.origin === window.location.origin && ["/play", "/spotify"].includes(url.pathname)
+      ? `${url.pathname}${url.search}`
+      : "/spotify";
+  } catch {
+    return "/spotify";
+  }
+}
+
+export async function authorizationUrl(returnTo = "/spotify") {
+  if (!/^[a-z0-9]{32}$/i.test(getClientId())) throw new Error("Enter your Spotify app's Client ID.");
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const state = b64url(crypto.getRandomValues(new Uint8Array(24)));
   localStorage.setItem(K.verifier, verifier);
-  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  sessionStorage.setItem(K.oauth, JSON.stringify({
+    state, verifier, clientId: getClientId(), returnTo: safeReturnTo(returnTo), createdAt: Date.now(),
+  }));
+  const challenge = b64url(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
+  );
   const p = new URLSearchParams({
-    client_id: getClientId(), response_type: "code", redirect_uri: redirectUri(),
-    code_challenge_method: "S256", code_challenge: challenge, scope: SCOPES,
+    client_id: getClientId(),
+    response_type: "code",
+    redirect_uri: redirectUri(),
+    code_challenge_method: "S256",
+    code_challenge: challenge,
+    scope: SCOPES,
+    state,
   });
-  window.location.href = `https://accounts.spotify.com/authorize?${p}`;
+  return `https://accounts.spotify.com/authorize?${p}`;
+}
+
+export async function login(returnTo = "/spotify") {
+  window.location.assign(await authorizationUrl(returnTo));
+}
+
+// Only consume callbacks initiated in this tab; never exchange an unverified code.
+export async function completeLogin(search: string) {
+  const params = new URLSearchParams(search);
+  let transaction;
+  try { transaction = JSON.parse(sessionStorage.getItem(K.oauth) || "null"); } catch { /* invalid session */ }
+  sessionStorage.removeItem(K.oauth);
+  if (!transaction || !params.get("state") || params.get("state") !== transaction.state ||
+      transaction.clientId !== getClientId() || typeof transaction.verifier !== "string" ||
+      typeof transaction.createdAt !== "number" || Date.now() - transaction.createdAt > 600000 ||
+      transaction.createdAt > Date.now()) {
+    localStorage.removeItem(K.verifier);
+    throw new Error("Spotify login expired or could not be verified. Connect Spotify again.");
+  }
+  try {
+    if (params.get("error")) throw new Error("Spotify access was declined. You can connect again when ready.");
+    const code = params.get("code");
+    if (!code) throw new Error("Spotify did not return an authorization code. Connect Spotify again.");
+    await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri(), code_verifier: transaction.verifier });
+    return safeReturnTo(transaction.returnTo);
+  } finally {
+    localStorage.removeItem(K.verifier);
+  }
 }
 
 type Tok = { access_token: string; refresh_token?: string; expires_at: number };
 
+async function readResponse<T>(
+  response: Response,
+  operation: string,
+  responseType: "json" | "empty" = "json",
+): Promise<T> {
+  // Player commands can acknowledge success with an opaque text body (200/202),
+  // as well as the documented empty 204. Their bodies carry no application data.
+  if (response.ok && (responseType === "empty" || response.status === 204)) return undefined as T;
+  const text = await response.text();
+  let payload: unknown;
+  let validJson = false;
+  try {
+    payload = JSON.parse(text);
+    validJson = true;
+  } catch {
+    // Preserve the HTTP failure below instead of masking it with a SyntaxError.
+  }
+  if (!response.ok) {
+    const data = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {};
+    const error = data["error"];
+    const detail =
+      typeof data["error_description"] === "string"
+        ? data["error_description"]
+        : typeof error === "string"
+          ? error
+          : error &&
+              typeof error === "object" &&
+              "message" in error &&
+              typeof error.message === "string"
+            ? error.message
+            : "";
+    const hint =
+      response.status === 401
+        ? "Reconnect Spotify and try again."
+        : response.status === 403
+          ? "Use Spotify Premium and ask the app owner to add your Spotify email to the app's user allowlist."
+          : response.status === 429
+            ? "Too many requests. Wait a moment and try again."
+            : "Please try again.";
+    throw new Error(`${operation} failed (HTTP ${response.status}). ${detail || hint}`);
+  }
+  if (!validJson)
+    throw new Error(
+      `${operation} returned an invalid JSON response (HTTP ${response.status}). Please try again.`,
+    );
+  return payload as T;
+}
+
 async function tokenRequest(body: Record<string, string>) {
+  const version = authVersion;
   const r = await fetch("https://accounts.spotify.com/api/token", {
-    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: getClientId(), ...body }),
   });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j.error_description || j.error || "Token error");
+  const j = await readResponse<{
+    access_token: string;
+    refresh_token?: string;
+    expires_in: number;
+  }>(r, "Spotify authorization");
+  if (
+    !j ||
+    typeof j.access_token !== "string" ||
+    !j.access_token ||
+    typeof j.expires_in !== "number" ||
+    !Number.isFinite(j.expires_in) ||
+    j.expires_in <= 0
+  ) {
+    throw new Error(
+      "Spotify authorization returned incomplete token data. Reconnect Spotify and try again.",
+    );
+  }
   const prev = readTok();
-  const t: Tok = { access_token: j.access_token, refresh_token: j.refresh_token ?? prev?.refresh_token, expires_at: Date.now() + j.expires_in * 1000 - 60000 };
+  const refreshToken = typeof j.refresh_token === "string" ? j.refresh_token : prev?.refresh_token;
+  const t: Tok = {
+    access_token: j.access_token,
+    ...(refreshToken ? { refresh_token: refreshToken } : {}),
+    expires_at: Date.now() + j.expires_in * 1000 - 60000,
+  };
+  if (version !== authVersion) throw new Error("Spotify was disconnected. Connect again to continue.");
   localStorage.setItem(K.token, JSON.stringify(t));
   return t;
 }
 
-const readTok = (): Tok | null => { try { return JSON.parse(localStorage.getItem(K.token) || "null"); } catch { return null; } };
+const readTok = (): Tok | null => {
+  try {
+    return JSON.parse(localStorage.getItem(K.token) || "null");
+  } catch {
+    return null;
+  }
+};
 
 export async function exchangeCode(code: string) {
-  return tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri(), code_verifier: localStorage.getItem(K.verifier) ?? "" });
+  return tokenRequest({
+    grant_type: "authorization_code",
+    code,
+    redirect_uri: redirectUri(),
+    code_verifier: localStorage.getItem(K.verifier) ?? "",
+  });
 }
 
+let refreshRequest: Promise<Tok> | null = null;
 export async function getToken(): Promise<string | null> {
   const t = readTok();
   if (!t) return null;
   if (Date.now() < t.expires_at) return t.access_token;
   if (!t.refresh_token) return null;
-  return (await tokenRequest({ grant_type: "refresh_token", refresh_token: t.refresh_token })).access_token;
+  if (!refreshRequest) {
+    refreshRequest = tokenRequest({ grant_type: "refresh_token", refresh_token: t.refresh_token })
+      .finally(() => { refreshRequest = null; });
+  }
+  return (await refreshRequest).access_token;
 }
 
-export const logout = () => localStorage.removeItem(K.token);
+export const logout = () => {
+  authVersion++;
+  localStorage.removeItem(K.token);
+  localStorage.removeItem(K.verifier);
+  sessionStorage.removeItem(K.oauth);
+};
 
-export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+type SpotifyRequestInit = RequestInit & { responseType?: "json" | "empty" };
+
+export async function api<T = unknown>(path: string, options: SpotifyRequestInit = {}): Promise<T> {
+  const { responseType = "json", ...init } = options;
   const token = await getToken();
+  if (!token) throw new Error("Connect Spotify to continue.");
   const r = await fetch(`https://api.spotify.com/v1${path}`, {
-    ...init, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(init.headers || {}) },
+    ...init,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      ...(init.headers || {}),
+    },
   });
-  if (r.status === 204) return undefined as T;
-  const text = await r.text();
-  const j = text ? JSON.parse(text) : undefined;
-  if (!r.ok) throw new Error(j?.error?.message || `Spotify error ${r.status}`);
-  return j as T;
+  return readResponse<T>(
+    r,
+    `Spotify ${(init.method ?? "GET").toUpperCase()} ${path.split("?")[0]}`,
+    responseType,
+  );
 }
 
+let sdkPromise: Promise<void> | null = null;
 export function loadSdk(): Promise<void> {
   const w = window as unknown as { Spotify?: unknown; onSpotifyWebPlaybackSDKReady?: () => void };
   if (w.Spotify) return Promise.resolve();
-  return new Promise((res) => {
-    w.onSpotifyWebPlaybackSDKReady = () => res();
+  if (sdkPromise) return sdkPromise;
+  sdkPromise = new Promise<void>((resolve, reject) => {
     const s = document.createElement("script");
+    const timeout = window.setTimeout(() => fail(), 20000);
+    const fail = () => {
+      window.clearTimeout(timeout);
+      s.remove();
+      sdkPromise = null;
+      reject(new Error("Spotify player could not load. Please refresh and try again."));
+    };
+    w.onSpotifyWebPlaybackSDKReady = () => {
+      window.clearTimeout(timeout);
+      resolve();
+    };
+    s.onerror = fail;
     s.src = "https://sdk.scdn.co/spotify-player.js";
     document.body.appendChild(s);
   });
+  return sdkPromise;
 }

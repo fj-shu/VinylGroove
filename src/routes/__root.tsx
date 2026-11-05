@@ -91,14 +91,14 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
-        <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+        <nav className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <Link to="/" className="flex items-center gap-2 font-display text-sm font-bold">
             <span className="inline-block h-5 w-5 rounded-full vinyl-disc ring-2 ring-copper" />
             VinylGroove
           </Link>
-          <div className="flex gap-1">
+          <div className="flex w-full justify-between gap-1 sm:w-auto">
             {NAV.map((n) => (
-              <Link key={n.to} to={n.to} className="rounded px-3 py-1.5 font-display text-xs uppercase text-muted-foreground transition hover:text-foreground"
+              <Link key={n.to} to={n.to} className="rounded px-2 py-1.5 font-display text-xs uppercase text-muted-foreground transition hover:text-foreground sm:px-3"
                 activeProps={{ className: "bg-muted text-accent" }}>
                 {n.label}
               </Link>

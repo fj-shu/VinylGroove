@@ -1,4 +1,4 @@
-# Spinning Record Atlas
+# VinylGroove
 
 I want to design an application with the vision being: Bringing the unique experience of vinyls to digital music. Collect records you love, discover new sounds,  and build your own  music universe, one record at a time. 
 
@@ -11,6 +11,22 @@ Play: Vinyl turntable. The record will be played here and there's place to place
 🌟Exploration: This is our most improtant feature. First, you will see a world map. Second, you pick a continent, a country, then a city,. Third, there will be a list of records stores. Every shop's collection is totally unknow. But they are sorted by genre so it will be convenient for you to scroll. We are trying to replicate the actual experience of visiting a record shop.
 
 This project was built with [Lovable](https://lovable.dev).
+
+## Exploration maps
+
+Tokyo includes **DragonGroove**, a curated shop containing the 19 albums supplied for this project. Its records use real album artwork, sourced catalog metadata and the existing simulated-audio turntable. Deluxe/expanded editions retain their bonus tracks; A/B sides are virtual. The catalog and source notes are in `src/lib/dragon-groove.ts` and `docs/dragon-groove-catalog.md`. Curated record IDs persist through the same collection storage as demo records.
+
+Explore follows a clickable world → continent → country → city map flow. Available countries are highlighted, cities use geographic markers, and selecting a city reveals its record shops while keeping the selected city on the map. The destination list also supports touch and keyboard navigation.
+
+Maps use Natural Earth boundaries and city coordinates, with detailed national coastlines and labels positioned around nearby markers. The 26 regional assets load on demand. Source hashes and regeneration instructions are in `src/lib/exploration-maps/README.md` and `scripts/generate-exploration-maps.mjs`.
+
+## Spotify turntable
+
+Connect Spotify on `/spotify`, search for an album, and select it to play it on the vinyl deck. Drag the tonearm to choose a track and playback position, or lift it off the record to pause. The sleeve flips to show the complete track list.
+
+Albums are split into virtual A/B sides in album order, balanced by duration; these are not the original vinyl release's sides. Flipping pauses playback and resets the needle for the next side. Single-track releases use side A only. Playback uses an ordered side queue with shuffle and repeat turned off, and stops at the side boundary.
+
+The Spotify player uses the same deck and sleeve components as `/play`, with actual SDK playback timing. It requires a configured Spotify app and an account eligible for Web Playback SDK playback. Automated tests use a mocked SDK and do not verify a live Spotify account.
 
 ## Build with Lovable
 
