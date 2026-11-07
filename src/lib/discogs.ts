@@ -17,6 +17,7 @@ export const DISCOGS_FILTERS: Record<Genre, { genre?: string; style?: string }> 
   'Hip-Hop': { genre: 'Hip Hop' }, Folk: { genre: 'Folk, World, & Country', style: 'Folk' },
   Ambient: { genre: 'Electronic', style: 'Ambient' }, World: { genre: 'Folk, World, & Country' },
   'City Pop': { style: 'City Pop' }, Classical: { genre: 'Classical' },
+  Pop: { genre: 'Pop' }, 'R&B': { genre: 'Funk / Soul', style: 'Rhythm & Blues' },
 };
 
 export function durationSeconds(value: string): number {
