@@ -33,6 +33,11 @@ export type Record = {
   label: string;
   artworkUrl?: string;
   catalog?: { sources: CatalogSource[]; editionNote: string; releaseNote?: string };
+  source?: "discogs";
+  coverUrl?: string;
+  country?: string;
+  discogsUrl?: string;
+  tracklist?: { position: string; title: string; duration: string }[];
 };
 
 export function hash(str: string) {

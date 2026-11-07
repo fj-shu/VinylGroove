@@ -271,7 +271,7 @@ export function SpotifyRecordPlayer({ album, player, deviceId, autoPlay = true }
     title: album.name,
     artist: album.artists.map((a) => a.name).join(", "),
     year: album.release_date.slice(0, 4),
-    label: album.label,
+    label: album.label ?? "",
     sides: {
       A: sides.A.map((t) => ({ title: t.name, seconds: Math.floor(t.duration_ms / 1000) })),
       B: sides.B.map((t) => ({ title: t.name, seconds: Math.floor(t.duration_ms / 1000) })),
