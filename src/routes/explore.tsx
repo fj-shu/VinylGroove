@@ -1,5 +1,6 @@
+import { fetchCatalogShops } from "@/lib/catalog-client";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { WORLD, storesFor } from "@/lib/records";
+import { WORLD } from "@/lib/records";
 import { WorldMap } from "@/components/WorldMap";
 import { RegionalMap } from "@/components/RegionalMap";
 import { getExplorationMap } from "@/lib/exploration-map";
@@ -20,7 +21,10 @@ export const Route = createFileRoute("/explore")({
   loader: async ({ deps }) => {
     const continent = WORLD.find((c) => c.id === deps.continent);
     const country = continent?.countries.find((c) => c.name === deps.country);
-    return { map: continent ? await getExplorationMap(continent.id, country?.name) : null };
+    return {
+      map: continent ? await getExplorationMap(continent.id, country?.name) : null,
+      shops: country ? await fetchCatalogShops(country.name) : [],
+    };
   },
   head: () => ({
     meta: [
@@ -39,7 +43,7 @@ export const Route = createFileRoute("/explore")({
 
 function ExplorePage() {
   const { continent, country, city: requestedCity } = Route.useSearch();
-  const { map } = Route.useLoaderData();
+  const { map, shops } = Route.useLoaderData();
   const navigate = useNavigate({ from: "/explore" });
   const cont = WORLD.find((c) => c.id === continent);
   const co = cont?.countries.find((c) => c.name === country);
@@ -119,7 +123,7 @@ function ExplorePage() {
               destinations={co.cities.map((c) => ({
                 id: c,
                 name: c,
-                detail: `${storesFor(co.name, c).length} record shops`,
+                detail: `${shops.filter((s) => s.city === c).length} record shops`,
               }))}
               onPick={(name) =>
                 navigate({ search: { continent, country, city: name }, hash: "record-shops" })
@@ -135,39 +139,41 @@ function ExplorePage() {
           >
             <h2 className="text-2xl font-bold">Record shops in {city}</h2>
             <p className="text-muted-foreground">Every crate is a mystery until you walk in.</p>
-            {storesFor(co.name, city).map((s) => (
-              <Link
-                key={s.id}
-                to="/explore/store/$storeId"
-                params={{ storeId: s.id }}
-                className="group flex flex-col gap-3 rounded-lg border bg-card p-5 transition hover:border-primary sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-wood font-display text-lg font-bold text-cream">
-                    {s.name[0]}
+            {shops
+              .filter((s) => s.city === city)
+              .map((s) => (
+                <Link
+                  key={s.id}
+                  to="/explore/store/$storeId"
+                  params={{ storeId: s.id }}
+                  className="group flex flex-col gap-3 rounded-lg border bg-card p-5 transition hover:border-primary sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-wood font-display text-lg font-bold text-cream">
+                      {s.name[0]}
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold group-hover:text-accent">{s.name}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {s.recordCount !== undefined
+                          ? `${s.recordCount} curated albums · Virtual shop`
+                          : `${s.street} · since ${s.since}`}
+                      </p>
+                      <p className="text-sm italic text-foreground/70">{s.vibe}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-lg font-bold group-hover:text-accent">{s.name}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {s.recordCount !== undefined
-                        ? `${s.recordCount} curated albums · Simulated audio`
-                        : `${s.street} · since ${s.since}`}
-                    </p>
-                    <p className="text-sm italic text-foreground/70">{s.vibe}</p>
+                  <div className="flex flex-wrap gap-1 sm:max-w-xs sm:justify-end">
+                    {s.genres.map((g) => (
+                      <span
+                        key={g}
+                        className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground"
+                      >
+                        {g}
+                      </span>
+                    ))}
                   </div>
-                </div>
-                <div className="flex flex-wrap gap-1 sm:max-w-xs sm:justify-end">
-                  {s.genres.map((g) => (
-                    <span
-                      key={g}
-                      className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground"
-                    >
-                      {g}
-                    </span>
-                  ))}
-                </div>
-              </Link>
-            ))}
+                </Link>
+              ))}
           </section>
         )}
       </div>

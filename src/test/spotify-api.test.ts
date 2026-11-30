@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, exchangeCode } from "@/lib/spotify";
+import { api, exchangeCode, SpotifyApiError } from "@/lib/spotify";
 
 beforeEach(() => {
   const entries = new Map<string, string>();
@@ -19,6 +19,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -31,6 +32,79 @@ function respond(body: string | null, status = 200, contentType = "application/j
 }
 
 describe("Spotify HTTP responses", () => {
+  it("times out a stalled request without discarding the Spotify session", async () => {
+    vi.useFakeTimers();
+    let requestSignal: AbortSignal | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url, init: RequestInit) => {
+        requestSignal = init.signal!;
+        return new Promise((_resolve, reject) =>
+          init.signal!.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError")),
+          ),
+        );
+      }),
+    );
+    const assertion = expect(api("/albums/album")).rejects.toThrow("timed out");
+    await vi.advanceTimersByTimeAsync(15000);
+    await assertion;
+    expect(requestSignal?.aborted).toBe(true);
+    expect(localStorage.getItem("wax.spotify.token")).toContain("mock-access-token");
+  });
+
+  it("cancels requests when the user leaves the player", async () => {
+    const controller = new AbortController();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal!.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError")),
+            );
+          }),
+      ),
+    );
+    const assertion = expect(
+      api("/albums/album", { signal: controller.signal }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    controller.abort();
+    await assertion;
+  });
+
+  it("times out token exchange so checking the connection cannot wait forever", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal!.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError")),
+            );
+          }),
+      ),
+    );
+    const assertion = expect(exchangeCode("mock-code")).rejects.toThrow(
+      "Spotify authorization timed out",
+    );
+    await vi.advanceTimersByTimeAsync(15000);
+    await assertion;
+  });
+  it("exposes HTTP status for device recovery while preserving Spotify's error message", async () => {
+    respond(JSON.stringify({ error: { message: "Device not found" } }), 404);
+    const error = await api("/me/player/shuffle?state=false&device_id=expired", {
+      method: "PUT",
+      responseType: "empty",
+    }).catch((error: unknown) => error);
+    expect(error).toBeInstanceOf(SpotifyApiError);
+    expect(error).toMatchObject({
+      status: 404,
+      message: expect.stringContaining("Device not found"),
+    });
+  });
   it.each([
     ["shuffle", 200],
     ["shuffle", 202],

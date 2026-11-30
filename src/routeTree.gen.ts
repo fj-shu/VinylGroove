@@ -10,15 +10,26 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CollectionRouteImport } from './routes/collection'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as SpotifyRouteImport } from './routes/spotify'
+import { Route as AdminAlbumsRouteImport } from './routes/admin_.albums'
+import { Route as AdminLoginRouteImport } from './routes/admin_.login'
+import { Route as AdminShopsRouteImport } from './routes/admin_.shops'
+import { Route as AdminShopsShopIdRouteImport } from './routes/admin_.shops_.$shopId'
 import { Route as ExploreStoreStoreIdRouteImport } from './routes/explore_.store.$storeId'
+import { Route as AdminShopsShopIdPreviewRouteImport } from './routes/admin_.shops_.$shopId_.preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CollectionRoute = CollectionRouteImport.update({
@@ -41,71 +52,138 @@ const SpotifyRoute = SpotifyRouteImport.update({
   path: '/spotify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAlbumsRoute = AdminAlbumsRouteImport.update({
+  id: '/admin_/albums',
+  path: '/admin/albums',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/admin_/login',
+  path: '/admin/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminShopsRoute = AdminShopsRouteImport.update({
+  id: '/admin_/shops',
+  path: '/admin/shops',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminShopsShopIdRoute = AdminShopsShopIdRouteImport.update({
+  id: '/admin_/shops_/$shopId',
+  path: '/admin/shops/$shopId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExploreStoreStoreIdRoute = ExploreStoreStoreIdRouteImport.update({
   id: '/explore_/store/$storeId',
   path: '/explore/store/$storeId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminShopsShopIdPreviewRoute = AdminShopsShopIdPreviewRouteImport.update({
+  id: '/admin_/shops_/$shopId_/preview',
+  path: '/admin/shops/$shopId/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/collection': typeof CollectionRoute
   '/explore': typeof ExploreRoute
   '/play': typeof PlayRoute
   '/spotify': typeof SpotifyRoute
+  '/admin/albums': typeof AdminAlbumsRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/shops': typeof AdminShopsRoute
+  '/admin/shops/$shopId': typeof AdminShopsShopIdRoute
   '/explore/store/$storeId': typeof ExploreStoreStoreIdRoute
+  '/admin/shops/$shopId/preview': typeof AdminShopsShopIdPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/collection': typeof CollectionRoute
   '/explore': typeof ExploreRoute
   '/play': typeof PlayRoute
   '/spotify': typeof SpotifyRoute
+  '/admin/albums': typeof AdminAlbumsRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/shops': typeof AdminShopsRoute
+  '/admin/shops/$shopId': typeof AdminShopsShopIdRoute
   '/explore/store/$storeId': typeof ExploreStoreStoreIdRoute
+  '/admin/shops/$shopId/preview': typeof AdminShopsShopIdPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/collection': typeof CollectionRoute
   '/explore': typeof ExploreRoute
   '/play': typeof PlayRoute
   '/spotify': typeof SpotifyRoute
+  '/admin_/albums': typeof AdminAlbumsRoute
+  '/admin_/login': typeof AdminLoginRoute
+  '/admin_/shops': typeof AdminShopsRoute
+  '/admin_/shops_/$shopId': typeof AdminShopsShopIdRoute
   '/explore_/store/$storeId': typeof ExploreStoreStoreIdRoute
+  '/admin_/shops_/$shopId_/preview': typeof AdminShopsShopIdPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/collection'
     | '/explore'
     | '/play'
     | '/spotify'
+    | '/admin/albums'
+    | '/admin/login'
+    | '/admin/shops'
+    | '/admin/shops/$shopId'
     | '/explore/store/$storeId'
+    | '/admin/shops/$shopId/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/collection'
     | '/explore'
     | '/play'
     | '/spotify'
+    | '/admin/albums'
+    | '/admin/login'
+    | '/admin/shops'
+    | '/admin/shops/$shopId'
     | '/explore/store/$storeId'
+    | '/admin/shops/$shopId/preview'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/collection'
     | '/explore'
     | '/play'
     | '/spotify'
+    | '/admin_/albums'
+    | '/admin_/login'
+    | '/admin_/shops'
+    | '/admin_/shops_/$shopId'
     | '/explore_/store/$storeId'
+    | '/admin_/shops_/$shopId_/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   CollectionRoute: typeof CollectionRoute
   ExploreRoute: typeof ExploreRoute
   PlayRoute: typeof PlayRoute
   SpotifyRoute: typeof SpotifyRoute
+  AdminAlbumsRoute: typeof AdminAlbumsRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+  AdminShopsRoute: typeof AdminShopsRoute
+  AdminShopsShopIdRoute: typeof AdminShopsShopIdRoute
   ExploreStoreStoreIdRoute: typeof ExploreStoreStoreIdRoute
+  AdminShopsShopIdPreviewRoute: typeof AdminShopsShopIdPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -115,6 +193,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/collection': {
@@ -145,6 +230,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpotifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/albums': {
+      id: '/admin_/albums'
+      path: '/admin/albums'
+      fullPath: '/admin/albums'
+      preLoaderRoute: typeof AdminAlbumsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/login': {
+      id: '/admin_/login'
+      path: '/admin/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/shops': {
+      id: '/admin_/shops'
+      path: '/admin/shops'
+      fullPath: '/admin/shops'
+      preLoaderRoute: typeof AdminShopsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/shops_/$shopId': {
+      id: '/admin_/shops_/$shopId'
+      path: '/admin/shops/$shopId'
+      fullPath: '/admin/shops/$shopId'
+      preLoaderRoute: typeof AdminShopsShopIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/explore_/store/$storeId': {
       id: '/explore_/store/$storeId'
       path: '/explore/store/$storeId'
@@ -152,16 +265,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExploreStoreStoreIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/shops_/$shopId_/preview': {
+      id: '/admin_/shops_/$shopId_/preview'
+      path: '/admin/shops/$shopId/preview'
+      fullPath: '/admin/shops/$shopId/preview'
+      preLoaderRoute: typeof AdminShopsShopIdPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   CollectionRoute: CollectionRoute,
   ExploreRoute: ExploreRoute,
   PlayRoute: PlayRoute,
   SpotifyRoute: SpotifyRoute,
+  AdminAlbumsRoute: AdminAlbumsRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  AdminShopsRoute: AdminShopsRoute,
+  AdminShopsShopIdRoute: AdminShopsShopIdRoute,
   ExploreStoreStoreIdRoute: ExploreStoreStoreIdRoute,
+  AdminShopsShopIdPreviewRoute: AdminShopsShopIdPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

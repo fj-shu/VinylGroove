@@ -4,7 +4,10 @@ import { SpotifyRecordPlayer } from "@/components/SpotifyRecordPlayer";
 import { api, type PlaybackState, type SpotifyPlayer } from "@/lib/spotify";
 import type { SpotifyAlbum, SpotifyTrack } from "@/lib/spotify-record";
 
-vi.mock("@/lib/spotify", () => ({ api: vi.fn() }));
+vi.mock("@/lib/spotify", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/spotify")>()),
+  api: vi.fn(),
+}));
 
 const tracks: SpotifyTrack[] = Array.from({ length: 4 }, (_, i) => ({
   id: `${i + 1}`,
@@ -59,6 +62,8 @@ function mockPlayer() {
     ),
   };
   vi.mocked(api).mockImplementation(async (path, init) => {
+    if (path === "/me/player/devices")
+      return { devices: [{ id: "device", is_active: true }] } as never;
     if (path.startsWith("/me/player/play?")) {
       const body = JSON.parse(init?.body as string) as { uris: string[]; position_ms: number };
       emit(
@@ -83,9 +88,52 @@ async function mount() {
 beforeEach(() => {
   vi.mocked(api).mockReset();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("Spotify vinyl controls", () => {
+  it.each(["audio activation", "pause", "seek"])(
+    "recovers from a stalled SDK %s command",
+    async (action) => {
+      const mock = mockPlayer();
+      const unavailable = vi.fn();
+      render(
+        <SpotifyRecordPlayer
+          album={album}
+          player={mock.sdk}
+          deviceId="device"
+          autoPlay={false}
+          onDeviceUnavailable={unavailable}
+        />,
+      );
+      if (action !== "audio activation") {
+        fireEvent.click(screen.getByRole("button", { name: "Drop needle" }));
+        await waitFor(() =>
+          expect(screen.getByRole("button", { name: "Lift needle" })).toBeEnabled(),
+        );
+      }
+      vi.useFakeTimers();
+      if (action === "audio activation") {
+        mock.player.activateElement.mockImplementation(() => new Promise(() => {}));
+        fireEvent.click(screen.getByRole("button", { name: "Drop needle" }));
+      } else if (action === "pause") {
+        mock.player.pause.mockImplementation(() => new Promise(() => {}));
+        fireEvent.click(screen.getByRole("button", { name: "Lift needle" }));
+      } else {
+        mock.player.seek.mockImplementation(() => new Promise(() => {}));
+        fireEvent.click(
+          within(screen.getByRole("list", { name: "Side A tracks" })).getByRole("button", {
+            name: /Song 1/,
+          }),
+        );
+      }
+      await act(async () => vi.advanceTimersByTimeAsync(8000));
+      expect(screen.getByRole("alert")).toHaveTextContent(`${action} timed out`);
+      expect(unavailable).toHaveBeenCalledWith(expect.stringContaining("Reconnect turntable"));
+    },
+  );
   it("starts an ordered side queue and uses SDK time rather than demo speed", async () => {
     const mock = await mount();
     const play = vi.mocked(api).mock.calls.find(([path]) => path.startsWith("/me/player/play?"));
@@ -96,6 +144,7 @@ describe("Spotify vinyl controls", () => {
     expect(api).toHaveBeenCalledWith("/me/player/shuffle?state=false&device_id=device", {
       method: "PUT",
       responseType: "empty",
+      signal: expect.any(AbortSignal),
     });
     act(() => mock.emit(mock.snapshot(tracks[1]!, 30000)));
     expect(screen.getByRole("slider")).toHaveAttribute("aria-valuenow", "63");
@@ -130,6 +179,7 @@ describe("Spotify vinyl controls", () => {
       expect(api).toHaveBeenLastCalledWith("/me/player/play?device_id=device", {
         method: "PUT",
         responseType: "empty",
+        signal: expect.any(AbortSignal),
         body: JSON.stringify({ uris: ["spotify:track:4"], position_ms: 0 }),
       }),
     );
@@ -142,6 +192,7 @@ describe("Spotify vinyl controls", () => {
       expect(api).toHaveBeenLastCalledWith("/me/player/play?device_id=device", {
         method: "PUT",
         responseType: "empty",
+        signal: expect.any(AbortSignal),
         body: JSON.stringify({ uris: ["spotify:track:2"], position_ms: 119999 }),
       }),
     );
@@ -170,6 +221,7 @@ describe("Spotify vinyl controls", () => {
       expect(api).toHaveBeenLastCalledWith("/me/player/play?device_id=device", {
         method: "PUT",
         responseType: "empty",
+        signal: expect.any(AbortSignal),
         body: JSON.stringify({ uris: ["spotify:track:1", "spotify:track:2"], position_ms: 0 }),
       }),
     );

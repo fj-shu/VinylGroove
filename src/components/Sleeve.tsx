@@ -16,7 +16,7 @@ export function Sleeve({ record }: { record: Record }) {
   return (
     <RecordSleeve
       key={record.id}
-      record={record}
+      record={{ ...record, year: record.year || "—" }}
       artwork={<RecordCover record={record} className="h-full w-full" />}
       footer={`${record.label} · ${record.genre} · ${record.catalog ? "Virtual A/B sides" : "33⅓ RPM"}`}
     />

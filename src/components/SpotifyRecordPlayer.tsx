@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type PlaybackState, type SpotifyPlayer } from "@/lib/spotify";
+import { SpotifyDeviceUnavailableError, withSpotifyDevice } from "@/lib/spotify-playback";
+import { spotifyDeadline, SpotifyTimeoutError } from "@/lib/spotify-async";
 import {
   matchesTrack,
   sideDuration,
@@ -13,9 +15,28 @@ import { fmt } from "@/lib/records";
 import { RecordSleeve } from "./Sleeve";
 import { TurntableDeck, NEEDLE_REST, NEEDLE_START, NEEDLE_END } from "./TurntableDeck";
 
-type Props = { album: SpotifyAlbum; player: SpotifyPlayer; deviceId: string; autoPlay?: boolean };
+type Props = {
+  album: SpotifyAlbum;
+  player: SpotifyPlayer;
+  deviceId: string;
+  autoPlay?: boolean;
+  onDeviceUnavailable?: (message?: string) => void;
+};
 
-export function SpotifyRecordPlayer({ album, player, deviceId, autoPlay = true }: Props) {
+const sdkCommand = <T,>(promise: Promise<T>, action: string) =>
+  spotifyDeadline(
+    promise,
+    8000,
+    `Spotify ${action} timed out. Click Reconnect turntable, then drop the needle again.`,
+  );
+
+export function SpotifyRecordPlayer({
+  album,
+  player,
+  deviceId,
+  autoPlay = true,
+  onDeviceUnavailable,
+}: Props) {
   const sides = useMemo(() => splitAlbumSides(album.tracks), [album.tracks]);
   const [side, setSide] = useState<Side>("A");
   const [playback, setPlayback] = useState<PlaybackState | null>(null);
@@ -34,6 +55,7 @@ export function SpotifyRecordPlayer({ album, player, deviceId, autoPlay = true }
   const target = useRef<{ track: SpotifyTrack; since: number } | null>(null);
   const pausePending = useRef(Promise.resolve(true));
   const flipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commandController = useRef<AbortController | null>(null);
 
   const tracks = sides[side];
   const current = playback?.track_window.current_track;
@@ -60,13 +82,20 @@ export function SpotifyRecordPlayer({ album, player, deviceId, autoPlay = true }
       ? NEEDLE_START + (elapsed / total) * (NEEDLE_END - NEEDLE_START)
       : NEEDLE_REST;
 
-  const report = useCallback((e: unknown) => {
-    if (alive.current)
-      setError(e instanceof Error ? e.message : "Spotify playback failed. Please try again.");
-  }, []);
+  const report = useCallback(
+    (e: unknown) => {
+      if (alive.current) {
+        setError(e instanceof Error ? e.message : "Spotify playback failed. Please try again.");
+        if (e instanceof SpotifyTimeoutError) onDeviceUnavailable?.(e.message);
+      }
+    },
+    [onDeviceUnavailable],
+  );
 
   useEffect(() => {
     alive.current = true;
+    const controller = new AbortController();
+    commandController.current = controller;
     let cancelled = false,
       polling = false,
       eventVersion = 0;
@@ -99,7 +128,7 @@ export function SpotifyRecordPlayer({ album, player, deviceId, autoPlay = true }
           holdSide.current = true;
           setEnded(true);
           setPlayback((s) => (s ? { ...s, paused: true } : s));
-          void player.pause().catch(report);
+          void sdkCommand(player.pause(), "pause").catch(report);
           return;
         }
       }
@@ -138,12 +167,13 @@ export function SpotifyRecordPlayer({ album, player, deviceId, autoPlay = true }
     const timer = setInterval(() => void poll(), 500);
     return () => {
       cancelled = true;
+      controller.abort();
       alive.current = false;
       clearInterval(timer);
       if (flipTimer.current) clearTimeout(flipTimer.current);
       player.removeListener("player_state_changed", onStateChanged);
     };
-  }, [player, sides, report]);
+  }, [player, sides, report, deviceId]);
 
   const run = useCallback(
     async (action: () => Promise<void>) => {
@@ -156,13 +186,17 @@ export function SpotifyRecordPlayer({ album, player, deviceId, autoPlay = true }
       } catch (e) {
         target.current = null;
         expectedSide.current = null;
-        report(e);
+        if (!(e instanceof Error && e.name === "AbortError")) {
+          report(e);
+          if (alive.current && e instanceof SpotifyDeviceUnavailableError)
+            onDeviceUnavailable?.(e.message);
+        }
       } finally {
         busyRef.current = false;
         if (alive.current) setBusy(false);
       }
     },
-    [report],
+    [report, onDeviceUnavailable],
   );
 
   const playAt = useCallback(
@@ -174,42 +208,52 @@ export function SpotifyRecordPlayer({ album, player, deviceId, autoPlay = true }
         const paused = await pausePending.current;
         pausePending.current = Promise.resolve(true);
         if (!paused || !alive.current) return;
-        await player.activateElement();
+        await sdkCommand(player.activateElement(), "audio activation");
         if (!alive.current) return;
-        target.current = { track, since: Date.now() };
-        const snapshot = playbackRef.current;
-        const sameTrack =
-          snapshot &&
-          matchesTrack(track, snapshot.track_window.current_track) &&
-          expectedSide.current === queue;
-        expectedSide.current = queue;
-        holdSide.current = false;
-        setEnded(false);
-        setWaitingForNeedle(false);
-        setSide(selectedSide);
-        if (sameTrack) {
-          await player.seek(position);
-          if (alive.current) await player.resume();
-        } else {
-          // Keep Spotify's queue in album order and let the needle stop at the side boundary.
-          await api(`/me/player/shuffle?state=false&device_id=${encodeURIComponent(deviceId)}`, {
-            method: "PUT",
-            responseType: "empty",
-          });
-          await api(`/me/player/repeat?state=off&device_id=${encodeURIComponent(deviceId)}`, {
-            method: "PUT",
-            responseType: "empty",
-          });
-          if (!alive.current) return;
-          await api(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, {
-            method: "PUT",
-            responseType: "empty",
-            body: JSON.stringify({
-              uris: queue.slice(index).map((t) => t.uri),
-              position_ms: position,
-            }),
-          });
-        }
+        const signal = commandController.current?.signal;
+        if (!signal || signal.aborted) return;
+        await withSpotifyDevice(deviceId, signal, async (recovered) => {
+          if (!alive.current || signal.aborted) return;
+          target.current = { track, since: Date.now() };
+          const snapshot = playbackRef.current;
+          const sameTrack =
+            !recovered &&
+            snapshot &&
+            matchesTrack(track, snapshot.track_window.current_track) &&
+            expectedSide.current === queue;
+          expectedSide.current = queue;
+          holdSide.current = false;
+          setEnded(false);
+          setWaitingForNeedle(false);
+          setSide(selectedSide);
+          if (sameTrack) {
+            await sdkCommand(player.seek(position), "seek");
+            if (alive.current && !signal.aborted) await sdkCommand(player.resume(), "resume");
+          } else {
+            // Keep Spotify's queue in album order and let the needle stop at the side boundary.
+            await api(`/me/player/shuffle?state=false&device_id=${encodeURIComponent(deviceId)}`, {
+              method: "PUT",
+              responseType: "empty",
+              signal,
+            });
+            if (!alive.current || signal.aborted) return;
+            await api(`/me/player/repeat?state=off&device_id=${encodeURIComponent(deviceId)}`, {
+              method: "PUT",
+              responseType: "empty",
+              signal,
+            });
+            if (!alive.current || signal.aborted) return;
+            await api(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, {
+              method: "PUT",
+              responseType: "empty",
+              signal,
+              body: JSON.stringify({
+                uris: queue.slice(index).map((t) => t.uri),
+                position_ms: position,
+              }),
+            });
+          }
+        });
       });
     },
     [sides, deviceId, run, player],
@@ -225,7 +269,7 @@ export function SpotifyRecordPlayer({ album, player, deviceId, autoPlay = true }
   const lift = () =>
     run(async () => {
       await pausePending.current;
-      await player.pause();
+      await sdkCommand(player.pause(), "pause");
       if (!alive.current) return;
       holdSide.current = true;
       setPlayback((s) => (s ? { ...s, paused: true } : s));
@@ -244,7 +288,7 @@ export function SpotifyRecordPlayer({ album, player, deviceId, autoPlay = true }
 
   const flip = () =>
     void run(async () => {
-      await player.pause();
+      await sdkCommand(player.pause(), "pause");
       if (!alive.current) return;
       holdSide.current = true;
       expectedSide.current = null;
@@ -271,7 +315,7 @@ export function SpotifyRecordPlayer({ album, player, deviceId, autoPlay = true }
     title: album.name,
     artist: album.artists.map((a) => a.name).join(", "),
     year: album.release_date.slice(0, 4),
-    label: album.label,
+    label: album.label || "Spotify",
     sides: {
       A: sides.A.map((t) => ({ title: t.name, seconds: Math.floor(t.duration_ms / 1000) })),
       B: sides.B.map((t) => ({ title: t.name, seconds: Math.floor(t.duration_ms / 1000) })),
@@ -330,8 +374,7 @@ export function SpotifyRecordPlayer({ album, player, deviceId, autoPlay = true }
             onDragStart={() => {
               setDragAngle(angle);
               setDragging(true);
-              pausePending.current = player
-                .pause()
+              pausePending.current = sdkCommand(player.pause(), "pause")
                 .then(() => true)
                 .catch((e: unknown) => {
                   report(e);

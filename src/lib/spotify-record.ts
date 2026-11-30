@@ -22,6 +22,7 @@ export type SpotifyAlbum = SpotifyAlbumSummary & {
   release_date: string;
   label?: string;
   tracks: SpotifyTrack[];
+  allTracks?: SpotifyTrack[];
   unavailableTracks?: number;
 };
 type TrackPage = { items: SpotifyTrack[]; next: string | null; total: number };
@@ -44,7 +45,12 @@ export async function getSpotifyAlbum(id: string, signal?: AbortSignal): Promise
     tracks.push(...page.items);
   }
   const playable = tracks.filter((t) => t.is_playable !== false && t.duration_ms > 0);
-  return { ...album, tracks: playable, unavailableTracks: tracks.length - playable.length };
+  return {
+    ...album,
+    tracks: playable,
+    allTracks: tracks,
+    unavailableTracks: tracks.length - playable.length,
+  };
 }
 
 // Spotify has no vinyl-side metadata. Keep album order and balance total duration.

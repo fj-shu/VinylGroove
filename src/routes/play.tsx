@@ -1,14 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { getRecord } from "@/lib/records";
+import { fetchCatalogAlbum, useCatalogRecords } from "@/lib/catalog-client";
 import { useCollection } from "@/lib/collection";
 import { Turntable } from "@/components/Turntable";
 import { Sleeve } from "@/components/Sleeve";
 import { RecordCover } from "@/components/RecordCover";
 import { RecordMetadata } from "@/components/RecordMetadata";
+import { SpotifyTurntable } from "@/components/SpotifyTurntable";
 
 export const Route = createFileRoute("/play")({
   validateSearch: (s: Record<string, unknown>) => ({
     record: typeof s["record"] === "string" ? (s["record"] as string) : undefined,
+    ...(s["source"] === "demo" || s["source"] === "spotify"
+      ? { source: s["source"] as "demo" | "spotify" }
+      : {}),
+  }),
+  loaderDeps: ({ search }) => ({ record: search.record }),
+  loader: async ({ deps, context }) => ({
+    selected: deps.record ? await fetchCatalogAlbum(context.queryClient, deps.record) : null,
   }),
   head: () => ({
     meta: [
@@ -28,10 +36,13 @@ export const Route = createFileRoute("/play")({
 });
 
 function PlayPage() {
-  const { record: id } = Route.useSearch();
+  const { record: id, source } = Route.useSearch();
   const { boxes } = useCollection();
-  const record = id ? getRecord(id) : null;
+  const { selected } = Route.useLoaderData();
   const all = Array.from(new Set(boxes.flatMap((b) => b.recordIds)));
+  const { records } = useCatalogRecords([...all, ...(id ? [id] : [])], selected ? [selected] : []);
+  const record = (id ? records.get(id) : null) ?? selected;
+  const audioSource = record?.catalog && source !== "demo" ? "spotify" : "demo";
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -43,18 +54,42 @@ function PlayPage() {
             </p>
             <h1 className="text-3xl font-bold">{record.title}</h1>
             <p className="text-muted-foreground">
-              {record.artist} · {record.year} · {record.genre}
+              {record.artist} · {record.year || "—"} · {record.genre}
             </p>
-            <RecordMetadata record={record} />
+            <RecordMetadata record={record} audioSource={audioSource} />
           </div>
-          <div className="grid items-start gap-12 lg:grid-cols-[1fr_380px]">
-            <Turntable record={record} />
-            <Sleeve record={record} />
-          </div>
+          {record.catalog && (
+            <nav aria-label="Audio source" className="mb-6 flex flex-wrap gap-2">
+              {(["spotify", "demo"] as const).map((value) => (
+                <Link
+                  key={value}
+                  to="/play"
+                  search={{ record: record.id, source: value }}
+                  replace
+                  aria-current={audioSource === value ? "true" : undefined}
+                  className={`rounded border px-4 py-2 font-display text-xs ${audioSource === value ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground"}`}
+                >
+                  {value === "spotify" ? "Spotify" : "Simulated audio"}
+                </Link>
+              ))}
+            </nav>
+          )}
+          {audioSource === "spotify" ? (
+            <SpotifyTurntable record={record} />
+          ) : !record.sides.A.length && !record.sides.B.length ? (
+            <p role="status" className="rounded border p-5 text-muted-foreground">
+              Refresh the album metadata before using the simulated turntable.
+            </p>
+          ) : (
+            <div className="grid items-start gap-12 lg:grid-cols-[1fr_380px]">
+              <Turntable key={record.id} record={record} />
+              <Sleeve record={record} />
+            </div>
+          )}
         </>
       ) : (
         <div className="mb-8">
-          <h1 className="text-3xl font-bold">Pick a record</h1>
+          <h1 className="text-3xl font-bold">{id ? "Record unavailable" : "Pick a record"}</h1>
           <p className="text-muted-foreground">
             Choose something from your boxes to put on the turntable.
           </p>
@@ -73,10 +108,12 @@ function PlayPage() {
                 search={{ record: rid }}
                 className={`w-28 shrink-0 ${rid === id ? "opacity-40" : ""}`}
               >
-                <RecordCover
-                  record={getRecord(rid)}
-                  className="aspect-square w-full rounded-sm shadow-record transition hover:-translate-y-1"
-                />
+                {records.get(rid) && (
+                  <RecordCover
+                    record={records.get(rid)!}
+                    className="aspect-square w-full rounded-sm shadow-record transition hover:-translate-y-1"
+                  />
+                )}
               </Link>
             ))}
           </div>

@@ -19,8 +19,15 @@ function NotFoundComponent() {
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">This crate is empty</h2>
-        <p className="mt-2 text-sm text-muted-foreground">The page you're looking for doesn't exist.</p>
-        <Link to="/" className="mt-6 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Go home</Link>
+        <p className="mt-2 text-sm text-muted-foreground">
+          The page you're looking for doesn't exist.
+        </p>
+        <Link
+          to="/"
+          className="mt-6 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+        >
+          Go home
+        </Link>
       </div>
     </div>
   );
@@ -36,10 +43,22 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold text-foreground">This page didn't load</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Something went wrong. Try refreshing or head back home.</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Something went wrong. Try refreshing or head back home.
+        </p>
         <div className="mt-6 flex justify-center gap-2">
-          <button onClick={() => { router.invalidate(); reset(); }} className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">Try again</button>
-          <a href="/" className="rounded-md border px-4 py-2 text-sm">Go home</a>
+          <button
+            onClick={() => {
+              router.invalidate();
+              reset();
+            }}
+            className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground"
+          >
+            Try again
+          </button>
+          <a href="/" className="rounded-md border px-4 py-2 text-sm">
+            Go home
+          </a>
         </div>
       </div>
     </div>
@@ -61,7 +80,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap",
+      },
     ],
   }),
   shellComponent: RootShell,
@@ -73,8 +95,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <head><HeadContent /></head>
-      <body>{children}<Scripts /></body>
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        {children}
+        <Scripts />
+      </body>
     </html>
   );
 }
@@ -98,15 +125,27 @@ function RootComponent() {
           </Link>
           <div className="flex w-full justify-between gap-1 sm:w-auto">
             {NAV.map((n) => (
-              <Link key={n.to} to={n.to} className="rounded px-2 py-1.5 font-display text-xs uppercase text-muted-foreground transition hover:text-foreground sm:px-3"
-                activeProps={{ className: "bg-muted text-accent" }}>
+              <Link
+                key={n.to}
+                to={n.to}
+                className="rounded px-2 py-1.5 font-display text-xs uppercase text-muted-foreground transition hover:text-foreground sm:px-3"
+                activeProps={{ className: "bg-muted text-accent" }}
+              >
                 {n.label}
               </Link>
             ))}
           </div>
         </nav>
       </header>
-      <main><Outlet /></main>
+      <main>
+        <Outlet />
+      </main>
+      <footer className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 border-t px-4 py-6 text-xs text-muted-foreground">
+        <span>VinylGroove · Explore, collect, play.</span>
+        <Link to="/admin/login" className="underline">
+          Content manager
+        </Link>
+      </footer>
     </QueryClientProvider>
   );
 }

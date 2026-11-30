@@ -32,7 +32,16 @@ export type Record = {
   sides: { A: Track[]; B: Track[] };
   label: string;
   artworkUrl?: string;
-  catalog?: { sources: CatalogSource[]; editionNote: string; releaseNote?: string };
+  curatorNote?: string;
+  catalog?: {
+    sources: CatalogSource[];
+    editionNote: string;
+    releaseNote?: string;
+    managed?: boolean;
+    metadataStatus?: "fresh" | "seed" | "unavailable";
+    metadataExpiresAt?: string | null;
+    spotifyAlbumId?: string | null;
+  };
 };
 
 export function hash(str: string) {

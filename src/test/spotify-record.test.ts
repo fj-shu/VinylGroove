@@ -55,6 +55,8 @@ describe("Spotify virtual record", () => {
     });
     const album = await getSpotifyAlbum("album");
     expect(album.tracks.map((t) => t.id)).toEqual(["1", "3"]);
+    expect(album.allTracks?.map((t) => t.id)).toEqual(["1", "2", "3"]);
+    expect(album.unavailableTracks).toBe(1);
     expect(api).toHaveBeenLastCalledWith(
       "/albums/album/tracks?limit=50&offset=1",
       expect.anything(),
