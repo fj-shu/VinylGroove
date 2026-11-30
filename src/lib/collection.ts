@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 export type Box = { id: string; name: string; recordIds: string[] };
 // Keep the legacy storage key so the VinylGroove rename preserves existing collections.
 const KEY = "wax-universe-collection";
+const LEGACY_KEY = "wax.collection";
 const DEFAULT: Box[] = [
   { id: "first", name: "First Crate", recordIds: ["starter.jazz.1", "starter.soul-funk.2", "starter.city-pop.3"] },
 ];
@@ -15,7 +16,14 @@ function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
-    const raw = localStorage.getItem(KEY);
+    let raw = localStorage.getItem(KEY);
+    if (!raw) {
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy) {
+        localStorage.setItem(KEY, legacy);
+        raw = legacy;
+      }
+    }
     if (raw) boxes = JSON.parse(raw);
   } catch {}
 }

@@ -42,6 +42,11 @@ export type Record = {
     metadataExpiresAt?: string | null;
     spotifyAlbumId?: string | null;
   };
+  source?: "discogs";
+  coverUrl?: string;
+  country?: string;
+  discogsUrl?: string;
+  tracklist?: { position: string; title: string; duration: string }[];
 };
 
 export function hash(str: string) {
