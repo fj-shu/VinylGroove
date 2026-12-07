@@ -1,8 +1,8 @@
 # VinylGroove
 
-产品开发现状与后续规划：[VinylGroove 产品文档](docs/product-documentation.zh-CN.md)（2026-11-07，依据当前工作区核对）。
+Current product development status and future plans: [VinylGroove Product Documentation](docs/product-documentation.zh-CN.md) (2026-11-07, verified against the workspace at that time).
 
-Explore 单管理员后台位于 `/admin`，支持 Discogs 导入、店铺草稿/预览/发布、共享 Spotify 曲目匹配及下架。Supabase 配置和首次初始化见 [内容管理后台指南](docs/admin-content-manager.md)。未配置时，公开演示仍可运行，管理写入保持关闭。
+The Explore admin panel at `/admin` supports a single administrator, with Discogs imports, shop drafts, previews and publishing, shared Spotify track matching, and unpublishing. See the [Content Management Admin Guide](docs/admin-content-manager.md) for Supabase configuration and initial setup. Without this configuration, the public demo remains available and admin writes stay disabled.
 
 I want to design an application with the vision being: Bringing the unique experience of vinyls to digital music. Collect records you love, discover new sounds,  and build your own  music universe, one record at a time. 
 
