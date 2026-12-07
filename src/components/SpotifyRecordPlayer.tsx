@@ -348,7 +348,7 @@ export function SpotifyRecordPlayer({
       <div className="grid items-start gap-12 lg:grid-cols-[1fr_380px]">
         <div className="flex min-w-0 flex-col items-center gap-6">
           <TurntableDeck
-            artwork={<div className="h-full w-full bg-copper" />}
+            artwork={artwork}
             label="SPOTIFY"
             side={side}
             angle={angle}
