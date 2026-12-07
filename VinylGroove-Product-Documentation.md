@@ -5,7 +5,7 @@
 ## 一、产品概述与核心愿景
 
 - **产品定位**：将实体黑胶唱片的独特仪式感与探索乐趣带入数字音乐世界。
-- **品牌名称**：**VinylGroove**（原名 Wax Universe）。
+- **品牌名称**：**VinylGroove**。
 - **核心理念**：*Collect records you love, discover new sounds, and build your own music universe, one record at a time.*
 - **设计规范**：
   - **色彩**：Burnt Sienna（`#6B3A2A`、`#A0522D`、`#CD7F32`、`#E8C07A`），搭配胡桃木与黄铜质感。
