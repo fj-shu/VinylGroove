@@ -56,11 +56,11 @@ function PlayPage() {
             <p className="text-muted-foreground">
               {record.artist} · {record.year || "—"} · {record.genre}
             </p>
-            <RecordMetadata record={record} audioSource={audioSource} />
+            <RecordMetadata record={record} audioSource={audioSource} showPlaybackSummary={false} />
           </div>
           {record.catalog && (
             <nav aria-label="Audio source" className="mb-6 flex flex-wrap gap-2">
-              {(["spotify", "demo"] as const).map((value) => (
+              {(["demo", "spotify"] as const).map((value) => (
                 <Link
                   key={value}
                   to="/play"

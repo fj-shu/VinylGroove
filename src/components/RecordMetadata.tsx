@@ -3,22 +3,26 @@ import type { Record } from "@/lib/records";
 export function RecordMetadata({
   record,
   audioSource = "catalog",
+  showPlaybackSummary = true,
 }: {
   record: Record;
   audioSource?: "demo" | "spotify" | "catalog";
+  showPlaybackSummary?: boolean;
 }) {
   if (!record.catalog) return null;
   const estimated = [...record.sides.A, ...record.sides.B].some((track) => track.durationEstimated);
   return (
     <div className="mt-3 space-y-2 text-xs">
-      <p className="font-display text-primary">
-        {audioSource === "spotify"
-          ? "Spotify playback"
-          : audioSource === "demo"
-            ? "Simulated audio"
-            : "Spotify playback or simulated audio"}{" "}
-        · Virtual A/B sides
-      </p>
+      {showPlaybackSummary && (
+        <p className="font-display text-primary">
+          {audioSource === "spotify"
+            ? "Spotify playback"
+            : audioSource === "demo"
+              ? "Simulated audio"
+              : "Spotify playback or simulated audio"}{" "}
+          · Virtual A/B sides
+        </p>
+      )}
       {record.catalog.releaseNote && <p className="text-accent">{record.catalog.releaseNote}</p>}
       <p className="text-muted-foreground">{record.catalog.editionNote}</p>
       {record.catalog.metadataStatus === "unavailable" && (

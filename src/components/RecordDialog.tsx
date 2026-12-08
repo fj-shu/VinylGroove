@@ -31,13 +31,10 @@ export function RecordDialog({
         <RecordCover record={record} className="aspect-square w-full rounded-sm shadow-record" />
         <div className="flex flex-col gap-3">
           <div>
-            <p className="font-display text-xs uppercase tracking-widest text-primary">
-              {record.genre} · {record.year || "—"}
-            </p>
             <h3 className="text-xl font-bold">{record.title}</h3>
             <p className="text-muted-foreground">{record.artist}</p>
           </div>
-          <RecordMetadata record={record} />
+          <RecordMetadata record={record} showPlaybackSummary={false} />
           {record.curatorNote && (
             <p className="rounded bg-muted p-3 text-sm">{record.curatorNote}</p>
           )}
