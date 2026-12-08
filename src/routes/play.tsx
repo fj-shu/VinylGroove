@@ -6,6 +6,7 @@ import { Sleeve } from "@/components/Sleeve";
 import { RecordCover } from "@/components/RecordCover";
 import { RecordMetadata } from "@/components/RecordMetadata";
 import { SpotifyTurntable } from "@/components/SpotifyTurntable";
+import { isSpotifyCollectionRecord } from "@/lib/spotify-collection";
 
 export const Route = createFileRoute("/play")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -42,7 +43,7 @@ function PlayPage() {
   const all = Array.from(new Set(boxes.flatMap((b) => b.recordIds)));
   const { records } = useCatalogRecords([...all, ...(id ? [id] : [])], selected ? [selected] : []);
   const record = (id ? records.get(id) : null) ?? selected;
-  const audioSource = record?.catalog && source !== "demo" ? "spotify" : "demo";
+  const audioSource = record?.catalog && source === "spotify" ? "spotify" : "demo";
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -54,7 +55,8 @@ function PlayPage() {
             </p>
             <h1 className="text-3xl font-bold">{record.title}</h1>
             <p className="text-muted-foreground">
-              {record.artist} · {record.year || "—"} · {record.genre}
+              {record.artist} · {record.year || "—"}
+              {!isSpotifyCollectionRecord(record.id) && ` · ${record.genre}`}
             </p>
             <RecordMetadata record={record} audioSource={audioSource} showPlaybackSummary={false} />
           </div>

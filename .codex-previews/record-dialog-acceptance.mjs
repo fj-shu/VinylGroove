@@ -1,0 +1,87 @@
+import {spawn} from 'node:child_process';
+import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const profile=await mkdtemp(join(tmpdir(),'vinylgroove-record-card-cdp-'));
+const chrome=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--no-first-run','--no-default-browser-check','--disable-extensions','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:['ignore','ignore','pipe']});
+let ws;
+let debug;
+try {
+ const endpoint=await new Promise((resolve,reject)=>{let log=''; const timeout=setTimeout(()=>reject(new Error('Chrome startup timeout')),15000);chrome.stderr.on('data',b=>{log+=b.toString();const m=log.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(m){clearTimeout(timeout);resolve(m[1]);}});});
+ ws=new WebSocket(endpoint); await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
+ let loaded=0; let nextId=0; const pending=new Map();
+ ws.onmessage=event=>{const value=JSON.parse(event.data);if(value.method==='Page.loadEventFired')loaded++;if(value.id){const p=pending.get(value.id);pending.delete(value.id);value.error?p.reject(new Error(JSON.stringify(value.error))):p.resolve(value.result);}};
+ const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const id=++nextId;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));});
+ const {targetId}=await send('Target.createTarget',{url:'about:blank'});
+ const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
+ const c=(method,params)=>send(method,params,sessionId);
+ await c('Page.enable'); await c('Runtime.enable');
+ const evaluate=async expression=>(await c('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true})).result.value;
+ debug=async()=>{console.log('Failure DOM:',await evaluate(`document.body.innerText.slice(0,4000)`));const r=await c('Page.captureScreenshot',{format:'png'});await writeFile('/Users/austin/app-dev/VinylGroove/.codex-previews/record-dialog-failure.png',Buffer.from(r.data,'base64'));};
+ const load=async(method,params={})=>{const previous=loaded;await c(method,params);for(let i=0;i<100;i++){if(loaded>previous)return;await new Promise(r=>setTimeout(r,100));}throw Error('Page load timeout');};
+
+ const checks=[];
+ const check=(name,passed)=>{checks.push({name,passed:!!passed});console.log(name+': '+(passed?'PASS':'FAIL'));if(!passed)throw Error(name);};
+ const until=async expression=>{for(let n=0;n<150;n++){if(await evaluate(expression))return;await new Promise(r=>setTimeout(r,100));}throw Error('Timed out: '+expression);};
+ const click=async expression=>{
+  await until(`!!(${expression}) && !(${expression}).disabled`);
+  const point=await evaluate(`(()=>{const e=${expression};e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+  await c('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',clickCount:1});
+  await c('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',clickCount:1});
+ };
+ const dialog=`document.querySelector('[role="dialog"]')`;
+ const recordButton=`document.querySelector('button[aria-label="Monica by Jack Harlow"]')`;
+ const collectionButton=`${dialog}.querySelector('[aria-label="Collection"] button')`;
+ const createButton=`${dialog}.querySelector('form button')`;
+ const open=async()=>{await click(recordButton);await until(`!!${dialog}`);await new Promise(r=>setTimeout(r,300));};
+ const escape=async()=>{await c('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape'});await c('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape'});await until(`!${dialog}`);};
+ const screenshot=async name=>{
+  const result=await c('Page.captureScreenshot',{format:'png'});
+  await writeFile(`/Users/austin/app-dev/VinylGroove/.codex-previews/${name}.png`,Buffer.from(result.data,'base64'));
+ };
+ await c('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ await load('Page.navigate',{url:'http://127.0.0.1:8080/explore/store/tokyo~dragongroove'});
+ await until(`!!${recordButton}`);
+ await new Promise(r=>setTimeout(r,2000));
+ await open();
+ check('Shop record opens the new detail card',await evaluate(`${dialog}.textContent.includes('Record details') && ${dialog}.textContent.includes('Monica')`));
+ check('Sources sit below the cover and left of album information on desktop',await evaluate(`(()=>{const d=${dialog},s=d.querySelector('[aria-label="Sources"]').getBoundingClientRect(),t=d.querySelector('h2').getBoundingClientRect(),a=d.querySelector('img').getBoundingClientRect();return s.left<t.left&&s.top>a.bottom})()`));
+ check('Card uses the website card background and primary button color',await evaluate(`(()=>{const d=${dialog},p=d.querySelector('[aria-label="Playback"] a');return getComputedStyle(d).backgroundColor==='oklch(0.26 0.035 40)'&&getComputedStyle(p).backgroundColor==='oklch(0.66 0.13 60)'})()`));
+ check('Playback link retains the selected album',await evaluate(`${dialog}.querySelector('[aria-label="Playback"] a').href.endsWith('/play?record=dragongroove.monica')`));
+ await screenshot('record-dialog-desktop');
+ await click(collectionButton);
+ await until(`${collectionButton}.getAttribute('aria-pressed')==='false'`);
+ check('Removing an album updates the persisted collection',await evaluate(`!JSON.parse(localStorage.getItem('wax-universe-collection'))[0].recordIds.includes('dragongroove.monica')`));
+ await click(collectionButton);
+ await until(`${collectionButton}.getAttribute('aria-pressed')==='true'`);
+ check('Adding an album updates the persisted collection',await evaluate(`JSON.parse(localStorage.getItem('wax-universe-collection'))[0].recordIds.includes('dragongroove.monica')`));
+ await click(`${dialog}.querySelector('input')`);
+ await c('Input.insertText',{text:'Evening records'});
+ await click(createButton);
+ await until(`JSON.parse(localStorage.getItem('wax-universe-collection')).some(b=>b.name==='Evening records'&&b.recordIds.includes('dragongroove.monica'))`);
+ check('Creating a box also collects the selected album',true);
+ await escape();
+ check('Escape closes the modal',true);
+
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await open();
+ check('Mobile stacks the cover above album information',await evaluate(`(()=>{const d=${dialog};return d.querySelector('img').getBoundingClientRect().bottom<d.querySelector('h2').getBoundingClientRect().top})()`));
+ check('Mobile modal remains inside the viewport without horizontal overflow',await evaluate(`(()=>{const d=${dialog},r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&d.scrollWidth<=d.clientWidth+1})()`));
+ await screenshot('record-dialog-mobile');
+ await evaluate(`${dialog}.querySelector('input').scrollIntoView({block:'center'})`);
+ check('Mobile collection input remains reachable by scrolling',await evaluate(`(()=>{const d=${dialog},r=d.querySelector('input').getBoundingClientRect(),v=d.getBoundingClientRect();return r.top>=v.top&&r.bottom<=v.bottom})()`));
+ await evaluate(`${dialog}.querySelector('h2').textContent='VeryLongAlbumTitleWithoutSpaces'.repeat(10)`);
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:740,deviceScaleFactor:1,mobile:true});
+ await click(`${dialog}.querySelector('input')`);
+ await c('Input.insertText',{text:'LongCollectionBoxNameWithoutSpaces'.repeat(8)});
+ await click(createButton);
+ check('Long album and collection names fit at 320px',await evaluate(`(()=>{const d=${dialog};return d.scrollWidth<=d.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth})()`));
+ await escape();
+ await open();
+ await c('Input.dispatchMouseEvent',{type:'mousePressed',x:4,y:4,button:'left',clickCount:1});
+ await c('Input.dispatchMouseEvent',{type:'mouseReleased',x:4,y:4,button:'left',clickCount:1});
+ await until(`!${dialog}`);
+ check('Clicking the backdrop closes the modal',true);
+ await writeFile('/Users/austin/app-dev/VinylGroove/.codex-previews/record-dialog-acceptance.json',JSON.stringify({catalog:'local app public shop data',collection:'isolated browser profile only',checks},null,2));
+} catch(error) {console.error(error.message);await debug?.();process.exitCode=1;} finally {ws?.close();chrome.kill();}
+

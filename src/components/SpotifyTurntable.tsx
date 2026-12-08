@@ -9,7 +9,16 @@ import {
 } from "@/lib/spotify-catalog";
 import type { Record as VinylRecord } from "@/lib/records";
 import { SpotifyRecordPlayer } from "./SpotifyRecordPlayer";
+import { SpotifyConnect } from "./SpotifyConnect";
+import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
 import { spotifyDeadline } from "@/lib/spotify-async";
+import {
+  acquireSpotifyPlayer,
+  resetSpotifySession,
+  type SpotifyPlayerLease,
+} from "@/lib/spotify-session";
+import type { SpotifyActivationFailure } from "@/lib/spotify-playback";
+import { isSpotifyCollectionRecord } from "@/lib/spotify-collection";
 import { checkSpotifyConnection, type SpotifyConnectionReport } from "@/lib/spotify-diagnostics";
 
 export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
@@ -36,8 +45,11 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
     connectResolved: null as boolean | null,
     readyReceived: false,
     startedAt: 0,
+    deviceId: "",
+    activation: null as SpotifyActivationFailure | null,
   });
   const diagnosticsRun = useRef(0);
+  const automaticReconnects = useRef(0);
   const [loadedAlbum, setAlbum] = useState<SpotifyAlbum | null>(null);
   const [albumOwner, setAlbumOwner] = useState(recordId);
   const album = albumOwner === recordId ? loadedAlbum : null;
@@ -163,68 +175,59 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
       connectResolved: null,
       readyReceived: false,
       startedAt: Date.now(),
+      deviceId: "",
+      activation: null,
     };
     let cancelled = false;
     let instance: sp.SpotifyPlayer | null = null;
+    let lease: SpotifyPlayerLease | null = null;
     let readyTimer: ReturnType<typeof setTimeout> | undefined;
-    const release = () => {
+    const release = (invalidate = false) => {
       clearTimeout(readyTimer);
       if (cancelled) return;
       cancelled = true;
       if (player.current === instance) player.current = null;
-      instance?.disconnect();
+      if (invalidate) lease?.invalidate();
+      else lease?.release();
     };
     const fail = ({ message }: { message: string }) => {
       if (cancelled) return;
       setError(message);
+      setNotice("");
       setConnectionPhase("failed");
       setDeviceId("");
       setSdkPlayer(null);
       setAutoPlay(false);
-      release();
+      release(true);
     };
     setDeviceId("");
     setSdkPlayer(null);
     setConnectionPhase("sdk");
     void (async () => {
-      await sp.loadSdk();
-      if (cancelled) return;
+      const acquired = await acquireSpotifyPlayer();
+      if (cancelled) {
+        acquired.release();
+        return;
+      }
+      lease = acquired;
       connectionTrace.current.lastEvent = "sdk-loaded";
       setConnectionPhase("device");
-      const sdk = (
-        window as unknown as { Spotify: { Player: new (options: object) => sp.SpotifyPlayer } }
-      ).Spotify;
       const report = ({ message }: { message: string }) => {
         if (!cancelled) setError(message);
       };
-      const p = new sdk.Player({
-        name: "VinylGroove Turntable",
-        getOAuthToken: (callback: (token: string) => void) => {
-          if (cancelled) return;
-          connectionTrace.current.lastEvent = "token-requested";
-          void sp
-            .getToken()
-            .then((token) => {
-              if (cancelled) return;
-              if (token) {
-                connectionTrace.current.lastEvent = "token-provided";
-                callback(token);
-              } else
-                fail({ message: "Your Spotify session expired. Disconnect and connect again." });
-            })
-            .catch((e: Error) => fail(e));
-        },
-        volume: 0.8,
-      });
+      const p = acquired.player;
       instance = p;
       player.current = p;
       p.addListener("ready", ({ device_id }) => {
         if (!cancelled) {
           connectionTrace.current.readyReceived = true;
           connectionTrace.current.lastEvent = "ready";
+          connectionTrace.current.deviceId = device_id;
           clearTimeout(readyTimer);
           setConnectionPhase("ready");
           setDeviceId(device_id);
+          if (automaticReconnects.current)
+            setNotice("Spotify device refreshed. Drop the needle to play.");
         }
       });
       p.addListener("not_ready", () => {
@@ -268,24 +271,39 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
     })().catch((e: Error) => {
       fail(e);
     });
-    return () => {
-      if (instance && !cancelled) {
-        void instance.pause().catch(() => {});
-        // An expired device may never acknowledge pause. Always release the SDK session.
-      }
-      release();
-    };
+    return () => release();
   }, [authed, connectionAttempt]);
 
-  const deviceUnavailable = useCallback((message?: string) => {
-    setAutoPlay(false);
-    setDeviceId("");
-    setConnectionPhase("failed");
-    setError(
-      message ??
-        "Spotify lost this browser's playback device. Click Reconnect turntable, then drop the needle again.",
-    );
-  }, []);
+  const deviceUnavailable = useCallback(
+    (message?: string, activation?: SpotifyActivationFailure) => {
+      connectionTrace.current.activation = activation ?? null;
+      setAutoPlay(false);
+      setDeviceId("");
+      // Never substitute another device with the same display name: it might
+      // belong to a different tab. Re-register our own SDK session once instead.
+      if (activation?.reason === "not-listed" && automaticReconnects.current === 0) {
+        automaticReconnects.current++;
+        resetSpotifySession();
+        diagnosticsRun.current++;
+        setDiagnosing(false);
+        setDiagnostics(null);
+        setError("");
+        setNotice("Refreshing the Spotify playback device…");
+        setConnectionPhase("sdk");
+        setSdkPlayer(null);
+        previousPause.current = Promise.resolve(true);
+        setConnectionAttempt((n) => n + 1);
+        return;
+      }
+      setNotice("");
+      setConnectionPhase("failed");
+      setError(
+        message ??
+          "Spotify lost this browser's playback device. Click Reconnect turntable, then drop the needle again.",
+      );
+    },
+    [],
+  );
 
   const loadAlbum = useCallback(
     async (id: string, start: boolean, remember: boolean) => {
@@ -349,6 +367,30 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
     if (savedAlbum) void loadAlbum(savedAlbum, false, false);
   }, [savedAlbum, loadAlbum]);
 
+  useEffect(() => {
+    if (!authed || checking || !recordId || savedLink.recordId !== recordId || savedAlbum) return;
+    const text = `${record.artist} ${record.title}`.trim();
+    const request = new AbortController();
+    searchRequest.current?.abort();
+    searchRequest.current = request;
+    setSearching(true);
+    void searchSpotifyAlbums(text, request.signal)
+      .then((result) => {
+        if (request.signal.aborted) return;
+        setAlbums(result.items);
+        setNextOffset(result.nextOffset);
+        setLastQuery(text);
+        setSearched(true);
+      })
+      .catch((e: Error) => {
+        if (!request.signal.aborted) setError(e.message);
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setSearching(false);
+      });
+    return () => request.abort();
+  }, [authed, checking, recordId, record?.artist, record?.title, savedLink.recordId, savedAlbum]);
+
   const search = async (offset = 0) => {
     const text = offset ? lastQuery : query.trim();
     if (!text) return;
@@ -384,7 +426,12 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
     setDiagnostics(null);
     albumRequest.current?.abort();
     searchRequest.current?.abort();
+    resetSpotifySession();
     sp.logout();
+    automaticReconnects.current = 0;
+    setNotice("");
+    connectionTrace.current.deviceId = "";
+    connectionTrace.current.activation = null;
     setAuthed(false);
     currentAlbum.current = null;
     setAlbum(null);
@@ -408,7 +455,9 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
         lastEvent: trace.lastEvent,
         connectResolved: trace.connectResolved,
         readyReceived: trace.readyReceived,
-        deviceId,
+        deviceId: trace.deviceId,
+        activation: trace.activation,
+        automaticReconnects: automaticReconnects.current,
         elapsedMs: Date.now() - trace.startedAt,
       });
       if (run === diagnosticsRun.current) setDiagnostics(report);
@@ -419,6 +468,21 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
       if (run === diagnosticsRun.current) setDiagnosing(false);
     }
   };
+
+  const reconnect = () => {
+    resetSpotifySession();
+    automaticReconnects.current = 0;
+    setNotice("");
+    diagnosticsRun.current++;
+    setDiagnosing(false);
+    setDiagnostics(null);
+    setError("");
+    setAutoPlay(false);
+    previousPause.current = Promise.resolve(true);
+    setConnectionAttempt((n) => n + 1);
+    if (!album && savedAlbum) void loadAlbum(savedAlbum, false, false);
+  };
+  const needsReconnect = connectionPhase === "failed" || !!error;
 
   return (
     <section aria-label="Spotify playback" className="min-w-0 space-y-6">
@@ -431,139 +495,101 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
         </p>
       )}
       {checking ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          Checking your Spotify connection…
-        </p>
-      ) : !authed ? (
-        <div className="space-y-4 rounded-lg border bg-card p-5 sm:p-6">
-          <h2 className="font-display text-lg">Connect Spotify to play this record</h2>
-          <p className="text-sm text-muted-foreground">
-            Each listener needs Spotify Premium and access to this test app.
-          </p>
-          {environmentIssue && (
-            <div
-              role="alert"
-              className="space-y-3 rounded border border-primary/40 bg-muted p-4 text-sm"
-            >
-              <p>{environmentIssue}</p>
-              <p className="text-muted-foreground">
-                On the computer running VinylGroove, open the local address below. Other devices
-                need an HTTPS URL.
-              </p>
-              <a href={localAddress} className="block break-all text-primary underline">
-                {localAddress}
-              </a>
-              <p className="text-muted-foreground">
-                Register that exact address as the Redirect URI in your Spotify app settings, then
-                connect again.
-              </p>
-            </div>
-          )}
-          {!environmentIssue && (
-            <details className="text-sm text-muted-foreground">
-              <summary className="cursor-pointer text-primary">App owner setup</summary>
-              <ol className="mt-3 list-decimal space-y-2 pl-5">
-                <li>
-                  Create an app in the{" "}
-                  <a
-                    href="https://developer.spotify.com/dashboard"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary underline"
-                  >
-                    Spotify Developer Dashboard
-                  </a>{" "}
-                  with Web API and Web Playback SDK enabled.
-                </li>
-                <li>
-                  Register this exact Redirect URI:{" "}
-                  <code className="break-all rounded bg-muted px-1 text-foreground">
-                    {redirect}
-                  </code>
-                  . Use 127.0.0.1 for local testing or HTTPS when deployed.
-                </li>
-                <li>
-                  In Users Management, add the testers' Spotify emails. Development mode supports up
-                  to 5 users; the app owner also needs Premium.
-                </li>
-                <li>Enter the app's Client ID below. Share the same app with your testers.</li>
-              </ol>
-            </details>
-          )}
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (environmentIssue) return;
-              sp.setClientId(clientId);
-              const returnTo = recordId
-                ? `/play?${new URLSearchParams({ record: recordId, source: "spotify" })}`
-                : "/spotify";
-              void sp.login(returnTo).catch((e: Error) => setError(e.message));
-            }}
-            className="flex flex-wrap gap-2"
-          >
-            <label className="sr-only" htmlFor="spotify-client-id">
-              Spotify Client ID
-            </label>
-            <input
-              id="spotify-client-id"
-              value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
-              placeholder="Spotify Client ID"
-              autoComplete="off"
-              className="min-w-0 flex-[1_1_200px] rounded border border-input bg-background px-3 py-2 font-mono text-sm"
-            />
-            <button
-              disabled={!clientId.trim() || !!environmentIssue}
-              className="rounded bg-primary px-4 py-2 font-display text-sm text-primary-foreground disabled:opacity-50"
-            >
-              Connect Spotify
-            </button>
-          </form>
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-xl border bg-card p-6 text-sm text-muted-foreground"
+        >
+          <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden="true" />
+          Connecting…
         </div>
+      ) : !authed ? (
+        <SpotifyConnect
+          clientId={clientId}
+          onClientIdChange={setClientId}
+          redirect={redirect}
+          environmentIssue={environmentIssue}
+          localAddress={localAddress}
+          recordId={recordId}
+          onConnect={async () => {
+            setError("");
+            sp.setClientId(clientId);
+            const returnTo = recordId
+              ? `/play?${new URLSearchParams({ record: recordId, source: "spotify" })}`
+              : "/spotify";
+            await sp.login(returnTo);
+          }}
+        />
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p role="status" className="text-sm text-muted-foreground">
-              {connectionPhase === "failed"
-                ? "Spotify connection failed · reconnect to try again"
-                : loading
-                  ? "Loading your Spotify edition…"
-                  : deviceId
-                    ? album
-                      ? "Spotify connected · drop the needle to play"
-                      : "Spotify connected · choose an album below"
-                    : connectionPhase === "sdk"
-                      ? "Loading the Spotify player…"
-                      : "Connecting your Spotify turntable…"}
-            </p>
-            <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
-              <button
-                disabled={diagnosing}
-                onClick={() => void diagnose()}
-                className="text-primary underline disabled:opacity-50"
-              >
-                {diagnosing ? "Checking connection…" : "Check connection"}
-              </button>
-              <button
-                onClick={() => {
-                  diagnosticsRun.current++;
-                  setDiagnosing(false);
-                  setDiagnostics(null);
-                  setError("");
-                  setAutoPlay(false);
-                  previousPause.current = Promise.resolve(true);
-                  setConnectionAttempt((n) => n + 1);
-                  if (!album && savedAlbum) void loadAlbum(savedAlbum, false, false);
-                }}
-                className="text-primary underline"
-              >
-                Reconnect turntable
-              </button>
-              <button onClick={disconnect} className="text-muted-foreground underline">
-                Disconnect Spotify
-              </button>
+          {!recordId && <h1 className="text-2xl font-bold">Spotify turntable</h1>}
+          <div className="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className={`flex size-10 shrink-0 items-center justify-center rounded-full ${connectionPhase === "failed" ? "bg-destructive/10 text-destructive" : "bg-primary/15 text-primary"}`}
+                >
+                  {connectionPhase === "failed" ? (
+                    <TriangleAlert className="size-5" aria-hidden="true" />
+                  ) : deviceId ? (
+                    <Check className="size-5" aria-hidden="true" />
+                  ) : (
+                    <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden="true" />
+                  )}
+                </span>
+                <div>
+                  <p role="status" className="text-sm font-medium">
+                    {connectionPhase === "failed"
+                      ? "Connection lost"
+                      : loading
+                        ? "Loading album…"
+                        : deviceId
+                          ? "Connected"
+                          : "Connecting…"}
+                  </p>
+                  {deviceId && !loading && connectionPhase !== "failed" && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {album ? "Drop the needle to play." : "Choose an album below."}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {needsReconnect && (
+                <button
+                  onClick={reconnect}
+                  className="min-h-10 rounded-md border border-primary bg-primary px-3 text-xs text-primary-foreground"
+                >
+                  Reconnect turntable
+                </button>
+              )}
             </div>
+            <details className="text-xs">
+              <summary className="flex min-h-10 cursor-pointer items-center text-muted-foreground underline underline-offset-4">
+                Connection options
+              </summary>
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <button
+                  disabled={diagnosing}
+                  onClick={() => void diagnose()}
+                  className="min-h-10 rounded-md px-3 text-primary underline underline-offset-4 hover:bg-muted disabled:opacity-50"
+                >
+                  {diagnosing ? "Checking…" : "Check connection"}
+                </button>
+                {!needsReconnect && (
+                  <button
+                    onClick={reconnect}
+                    className="min-h-10 rounded-md border px-3 hover:bg-muted"
+                  >
+                    Reconnect turntable
+                  </button>
+                )}
+                <button
+                  onClick={disconnect}
+                  className="min-h-10 rounded-md px-3 text-muted-foreground underline underline-offset-4 hover:bg-muted"
+                >
+                  Disconnect Spotify
+                </button>
+              </div>
+            </details>
           </div>
           {diagnostics && (
             <div className="space-y-3 rounded border bg-card p-4 text-sm">
@@ -608,22 +634,25 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
             <div className="space-y-4">
               {recordId && (
                 <p className="text-xs text-muted-foreground">
-                  {record?.catalog?.spotifyAlbumId
-                    ? "A shared Spotify album is linked to this record."
-                    : "Spotify album linked to this record in this browser."}{" "}
+                  {isSpotifyCollectionRecord(recordId)
+                    ? "This Spotify album is saved in this browser."
+                    : record?.catalog?.spotifyAlbumId
+                      ? "A shared Spotify album is linked to this record."
+                      : "Spotify album linked to this record in this browser."}{" "}
                   Playback uses Spotify's track list and timing.
                 </p>
               )}
               <SpotifyRecordPlayer
                 key={`${recordId ?? "search"}:${album.id}:${deviceId}`}
                 album={album}
+                recordId={recordId && !isSpotifyCollectionRecord(recordId) ? recordId : undefined}
                 player={sdkPlayer}
                 deviceId={deviceId}
                 autoPlay={autoPlay}
                 onDeviceUnavailable={deviceUnavailable}
               />
             </div>
-          ) : (
+          ) : album || savedAlbum ? (
             <div className="rounded-lg border border-dashed bg-card p-6 text-sm text-muted-foreground">
               {album ? (
                 <div className="space-y-3">
@@ -652,17 +681,9 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
                     Retry loading
                   </button>
                 </>
-              ) : record ? (
-                <>
-                  Find this album below and choose the matching edition. Check the artist, year and
-                  track count, especially for Deluxe or Expanded releases. Your choice will be
-                  remembered in this browser.
-                </>
-              ) : (
-                "Search for an album below, then place it on the turntable."
-              )}
+              ) : null}
             </div>
-          )}
+          ) : null}
           <div className="space-y-4 border-t pt-6">
             <h2 className="font-display text-base">
               {recordId

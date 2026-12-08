@@ -1,5 +1,6 @@
 import { api } from "./spotify";
 import { spotifyDeadline } from "./spotify-async";
+import type { SpotifyActivationFailure } from "./spotify-playback";
 
 type Policy = { allowsFeature: (feature: string) => boolean };
 type Check = "ok" | "unauthorized" | "forbidden" | "rate-limited" | "unreachable";
@@ -10,6 +11,8 @@ export type SpotifyConnectionSnapshot = {
   readyReceived: boolean;
   deviceId: string;
   elapsedMs: number;
+  activation?: SpotifyActivationFailure | null;
+  automaticReconnects?: number;
 };
 
 function failedCheck(error: unknown): Check {
@@ -75,7 +78,9 @@ export async function checkSpotifyConnection(snapshot: SpotifyConnectionSnapshot
           : "unreported",
       }))
       .catch((error: unknown) => ({ check: failedCheck(error), subscription: "unreported" })),
-    api<{ devices: { id: string; name: string }[] }>("/me/player/devices")
+    api<{ devices: { id: string; name: string; is_active?: boolean; is_restricted?: boolean }[] }>(
+      "/me/player/devices",
+    )
       .then((response) => ({
         check: "ok" as Check,
         available: response.devices.length,
@@ -84,12 +89,18 @@ export async function checkSpotifyConnection(snapshot: SpotifyConnectionSnapshot
         ).length,
         currentDeviceListed:
           !!snapshot.deviceId && response.devices.some((device) => device.id === snapshot.deviceId),
+        currentDeviceActive:
+          response.devices.find((device) => device.id === snapshot.deviceId)?.is_active ?? null,
+        currentDeviceRestricted:
+          response.devices.find((device) => device.id === snapshot.deviceId)?.is_restricted ?? null,
       }))
       .catch((error: unknown) => ({
         check: failedCheck(error),
         available: null,
         vinylGrooveDevices: null,
         currentDeviceListed: false,
+        currentDeviceActive: null,
+        currentDeviceRestricted: null,
       })),
   ]);
   const recommendation =
@@ -105,7 +116,16 @@ export async function checkSpotifyConnection(snapshot: SpotifyConnectionSnapshot
               ? "The playback-device API could not be reached. Check the browser network, VPN and blocking extensions."
               : !snapshot.readyReceived
                 ? "The Spotify SDK has not reported a ready browser device. Check blocking extensions and network access to Spotify, then reconnect."
-                : "The SDK has reported ready. Reconnect if this device is no longer available, then drop the needle again.";
+                : snapshot.activation?.reason === "restricted" ||
+                    devices.currentDeviceRestricted === true
+                  ? "Spotify marks this browser device as restricted; playback commands cannot control it. Reconnect the turntable."
+                  : snapshot.activation?.reason === "command-404"
+                    ? "Spotify rejected playback commands after device activation. Reconnect the turntable."
+                    : !devices.currentDeviceListed
+                      ? "The last ready browser device is no longer listed by Spotify. Reconnect the turntable."
+                      : devices.currentDeviceActive === false
+                        ? "This browser is listed but is not the active Spotify device. Select VinylGroove Turntable in Spotify's device picker, then retry."
+                        : "The SDK has reported ready. Reconnect if this device is no longer available, then drop the needle again.";
   return {
     media,
     sdk: {
@@ -114,9 +134,11 @@ export async function checkSpotifyConnection(snapshot: SpotifyConnectionSnapshot
       connectResolved: snapshot.connectResolved,
       readyReceived: snapshot.readyReceived,
       elapsedMs: Math.round(snapshot.elapsedMs),
+      automaticReconnects: snapshot.automaticReconnects ?? 0,
     },
     account,
     devices,
+    activation: snapshot.activation ?? null,
     recommendation,
   };
 }

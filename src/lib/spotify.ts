@@ -15,7 +15,7 @@ export type PlaybackState = {
   duration: number;
   track_window: { current_track: { id: string; uri: string; name: string } };
 };
-type PlayerEvents = {
+export type PlayerEvents = {
   ready: { device_id: string };
   not_ready: { device_id: string };
   player_state_changed: PlaybackState | null;
@@ -70,6 +70,7 @@ export function spotifyEnvironmentIssue(): string | null {
 export const getClientId = () =>
   localStorage.getItem(K.client) || import.meta.env["VITE_SPOTIFY_CLIENT_ID"]?.trim() || "";
 let authVersion = 0;
+export const getAuthVersion = () => authVersion;
 export const setClientId = (id: string) => {
   if (id.trim() !== getClientId()) logout();
   localStorage.setItem(K.client, id.trim());

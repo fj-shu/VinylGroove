@@ -109,4 +109,29 @@ describe("Spotify connection diagnostics", () => {
     await vi.advanceTimersByTimeAsync(4000);
     expect((await pending).media.drm).toBe("timed-out");
   });
+
+  it("identifies a listed but inactive browser without assuming the unknown subscription is free", async () => {
+    vi.mocked(api).mockImplementation(
+      async (path) =>
+        (path === "/me"
+          ? {}
+          : {
+              devices: [
+                {
+                  id: snapshot.deviceId,
+                  name: "Private browser",
+                  is_active: false,
+                  is_restricted: false,
+                },
+              ],
+            }) as never,
+    );
+    const report = await checkSpotifyConnection(snapshot);
+    expect(report.devices.currentDeviceListed).toBe(true);
+    expect(report.devices.currentDeviceActive).toBe(false);
+    expect(report.recommendation).toContain("device picker");
+    expect(report.account.subscription).toBe("unreported");
+    expect(JSON.stringify(report)).not.toContain(snapshot.deviceId);
+    expect(JSON.stringify(report)).not.toContain("Private browser");
+  });
 });

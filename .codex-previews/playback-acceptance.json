@@ -1,0 +1,106 @@
+{
+  "spotifyBackend": "mocked API and SDK",
+  "simulation": "real Web Audio, analyser signal checked",
+  "checks": [
+    {
+      "name": "Play defaults to simulated audio",
+      "passed": true
+    },
+    {
+      "name": "Simulated playback produces a Web Audio signal",
+      "passed": true
+    },
+    {
+      "name": "Lifting simulated needle silences audio",
+      "passed": true
+    },
+    {
+      "name": "Simulated side B can play",
+      "passed": true
+    },
+    {
+      "name": "Simulated sleeve flips",
+      "passed": true
+    },
+    {
+      "name": "Switching to Spotify closes simulated audio",
+      "passed": true
+    },
+    {
+      "name": "Play Spotify issues playback and receives playing state",
+      "passed": true
+    },
+    {
+      "name": "Play Spotify next and previous tracks",
+      "passed": true
+    },
+    {
+      "name": "Play Spotify keyboard seeking",
+      "passed": true
+    },
+    {
+      "name": "Play Spotify side B playback",
+      "passed": true
+    },
+    {
+      "name": "Play Spotify sleeve flips",
+      "passed": true
+    },
+    {
+      "name": "Play to Spotify keeps the same ready SDK device and pauses outgoing audio",
+      "passed": true
+    },
+    {
+      "name": "Search playback works after Play Spotify without creating another SDK device",
+      "passed": true
+    },
+    {
+      "name": "Returning to Play Spotify reuses the same device and can play again",
+      "passed": true
+    },
+    {
+      "name": "Switching to simulation pauses Spotify while preserving the reusable device",
+      "passed": true
+    },
+    {
+      "name": "Spotify can reuse the idle device after simulated playback",
+      "passed": true
+    },
+    {
+      "name": "Entering standalone Spotify closes simulated audio",
+      "passed": true
+    },
+    {
+      "name": "Standalone Spotify searches, loads and plays an album",
+      "passed": true
+    },
+    {
+      "name": "Standalone Spotify pause, resume, next and flip",
+      "passed": true
+    },
+    {
+      "name": "Missing Spotify device re-registers automatically and preserves the album",
+      "passed": true
+    },
+    {
+      "name": "Playback can restart after automatic device recovery",
+      "passed": true
+    },
+    {
+      "name": "Dragging the tonearm seeks playback",
+      "passed": true
+    },
+    {
+      "name": "Play works after Spotify logout without creating a Spotify player",
+      "passed": true
+    },
+    {
+      "name": "Mobile controls fit the viewport",
+      "passed": true
+    },
+    {
+      "name": "Playback flows contain no visible errors",
+      "passed": true
+    }
+  ]
+}

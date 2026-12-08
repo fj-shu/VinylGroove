@@ -1,0 +1,116 @@
+import {spawn} from 'node:child_process';
+import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const profile=await mkdtemp(join(tmpdir(),'vinylgroove-collect-cdp-'));
+const chrome=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--no-first-run','--no-default-browser-check','--disable-extensions','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:['ignore','ignore','pipe']});
+let ws;
+try {
+ const endpoint=await new Promise((resolve,reject)=>{let log=''; const timeout=setTimeout(()=>reject(new Error('Chrome startup timeout')),15000);chrome.stderr.on('data',b=>{log+=b.toString();const m=log.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(m){clearTimeout(timeout);resolve(m[1]);}});});
+ ws=new WebSocket(endpoint); await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
+ let loaded=0; let nextId=0; const pending=new Map();
+ ws.onmessage=event=>{const value=JSON.parse(event.data);if(value.method==='Page.loadEventFired')loaded++;if(value.id){const p=pending.get(value.id);pending.delete(value.id);value.error?p.reject(new Error(JSON.stringify(value.error))):p.resolve(value.result);}};
+ const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const id=++nextId;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));});
+ const {targetId}=await send('Target.createTarget',{url:'about:blank'});
+ const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
+ const c=(method,params)=>send(method,params,sessionId);
+ await c('Page.enable'); await c('Runtime.enable');
+ const evaluate=async expression=>(await c('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true})).result.value;
+ const load=async(method,params={})=>{const previous=loaded;await c(method,params);for(let i=0;i<100;i++){if(loaded>previous)return;await new Promise(r=>setTimeout(r,100));}throw Error('Page load timeout');};
+
+ const checks=[];
+ const check=(name,passed)=>{checks.push({name,passed:!!passed});console.log(name+': '+(passed?'PASS':'FAIL'));if(!passed)throw Error(name);};
+ const until=async(expression)=>{for(let n=0;n<200;n++){if(await evaluate(expression))return;await new Promise(r=>setTimeout(r,100));}console.log('State:',await evaluate(`JSON.stringify({contexts:window.__qa?.contexts.map(c=>c.state),alerts:[...document.querySelectorAll('[role=alert]')].map(e=>e.textContent),body:document.querySelector('main')?.innerText.slice(0,1000)})`));throw Error('Timed out: '+expression);};
+ const button=text=>`[...document.querySelectorAll('main button')].find(b=>b.textContent.trim()===${JSON.stringify(text)})`;
+ const click=async expression=>{
+  await until(`!!(${expression}) && !(${expression}).disabled`);
+  const rect=await evaluate(`(()=>{const e=${expression};e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+  await c('Input.dispatchMouseEvent',{type:'mousePressed',...rect,button:'left',clickCount:1});
+  await c('Input.dispatchMouseEvent',{type:'mouseReleased',...rect,button:'left',clickCount:1});
+ };
+ const key=async key=>{await evaluate(`document.querySelector('[role="slider"]').focus()`);await c('Input.dispatchKeyEvent',{type:'keyDown',key});await c('Input.dispatchKeyEvent',{type:'keyUp',key});};
+ const alerts=()=>evaluate(`[...document.querySelectorAll('[role="alert"]')].map(e=>e.textContent)`);
+ const energy=()=>evaluate(`(()=>{const ctx=__qa.contexts.at(-1);if(!ctx||ctx.state==='closed')return 0;const samples=new Float32Array(ctx.probe.fftSize);ctx.probe.getFloatTimeDomainData(samples);return Math.sqrt(samples.reduce((s,x)=>s+x*x,0)/samples.length)})()`);
+ const ensureAlbum=async()=>{
+  await until(`!!(${button('Search')}) || !!(${button('Drop needle')}) || !!(${button('Lift needle')})`);
+  if(!await evaluate(`!!(${button('Drop needle')}) || !!(${button('Lift needle')})`)){
+   const input='document.getElementById("spotify-album-search")';
+   await evaluate(`${input}.focus()`);
+   await c('Input.insertText',{text:'Browser test album'});
+   await click(button('Search'));
+   await click(`[...document.querySelectorAll('main button')].find(b=>b.textContent.includes('Use this edition')||b.textContent.includes('Play album'))`);
+  }
+  await until(`!!(${button('Drop needle')}) || !!(${button('Lift needle')})`);
+  await new Promise(r=>setTimeout(r,700));
+  if(!await evaluate(`__qa.current.state?.paused===false`)) await click(button('Drop needle'));
+  await until(`!!(${button('Lift needle')}) && !(${button('Lift needle')}).disabled`);
+ };
+ const fixture=await readFile('/Users/austin/app-dev/VinylGroove/.codex-previews/spotify-browser-fixture.js','utf8');
+ const source=fixture.replace('images:[]', "images:[{url:'http://127.0.0.1:8080/covers/dragongroove/blonde.jpg'}]");
+ await c('Page.addScriptToEvaluateOnNewDocument',{source});
+ await c('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ await load('Page.navigate',{url:'http://127.0.0.1:8080/explore/store/tokyo~dragongroove'});
+ await until(`!!document.querySelector('button[aria-label="Monica by Jack Harlow"]')`);
+ await new Promise(r=>setTimeout(r,1500));
+ await click(`document.querySelector('button[aria-label="Monica by Jack Harlow"]')`);
+ await until(`!!document.querySelector('[role="dialog"]')`);
+ check('Album detail card removes snapshot text while retaining edition information',await evaluate(`(()=>{const d=document.querySelector('[role="dialog"]');return !d.textContent.includes('Static catalog snapshot')&&d.textContent.includes('2026 album')})()`));
+ const escape=async()=>{await c('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape'});await c('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape'});};
+ await escape();await until(`!document.querySelector('[role="dialog"]')`);
+ await click(`[...document.querySelectorAll('header a')].find(a=>a.textContent==='Spotify')`);
+ await until(`document.querySelector('main h1')?.textContent==='Spotify turntable' && document.querySelector('main').textContent.includes('Connected')`);
+ await ensureAlbum();
+ const collect=`document.querySelector('button[aria-label="Add to collection"]')`;
+ const popover=`document.querySelector('[aria-label="Add album to collection"]')`;
+ const rightOfNext=()=>evaluate(`(()=>{const n=${button('Next')}.getBoundingClientRect(),b=${collect}.getBoundingClientRect();return b.left>=n.right&&Math.abs(b.top-n.top)<2})()`);
+ check('Collect button sits immediately to the right of Next',await rightOfNext());
+ const pauseCount=await evaluate(`__qa.events.filter(e=>e.event==='pause').length`);
+ await click(collect);
+ await until(`!!${popover}`);
+ await click(`[...${popover}.querySelectorAll('button')].find(b=>b.textContent.includes('First Crate'))`);
+ const id='spotify.'+'a'.repeat(22);
+ await until(`JSON.parse(localStorage.getItem('wax-universe-collection'))[0].recordIds.includes(${JSON.stringify(id)})`);
+ check('Saving preserves the three starter albums and adds the current Spotify album once',await evaluate(`(()=>{const ids=JSON.parse(localStorage.getItem('wax-universe-collection'))[0].recordIds;return ids.length===4&&ids.includes('starter.jasmine.1')&&ids.includes('dragongroove.monica')&&ids.includes('starter.love-all-serve-all.1')&&ids.filter(id=>id===${JSON.stringify(id)}).length===1})()`));
+ check('Saved box is marked and cannot receive a duplicate',await evaluate(`[...${popover}.querySelectorAll('button')].find(b=>b.textContent.includes('First Crate')).disabled`));
+ await click(`${popover}.querySelector('input')`);await c('Input.insertText',{text:'Spotify finds'});
+ await click(`[...${popover}.querySelectorAll('button')].find(b=>b.textContent==='Create')`);
+ await until(`JSON.parse(localStorage.getItem('wax-universe-collection')).some(b=>b.name==='Spotify finds'&&b.recordIds.includes(${JSON.stringify(id)}))`);
+ check('Creating a box saves the current album into it',true);
+ check('Collecting does not pause or recreate the Spotify player',await evaluate(`!__qa.current.state.paused&&__qa.sequence===1&&__qa.events.filter(e=>e.event==='pause').length===${pauseCount}`));
+ check('Album cache contains metadata without OAuth tokens',await evaluate(`(()=>{const raw=localStorage.getItem('vinylgroove.spotify.collection.v1'),s=JSON.parse(raw)[${JSON.stringify(id)}];return s.name==='Browser test album'&&s.cover.includes('/covers/')&&!raw.includes('local-browser-fixture-only')})()`));
+ await escape();await until(`!${popover}`);
+ for(const width of [390,320]) {
+   await c('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
+   await evaluate(`${collect}.scrollIntoView({block:'center'})`);
+   check(`Collect stays right of Next at ${width}px`,await rightOfNext());
+   await click(collect);await until(`!!${popover}`);
+   check(`Collection popover fits the ${width}px viewport`,await evaluate(`(()=>{const r=${popover}.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1})()`));
+   if(width===390){await new Promise(r=>setTimeout(r,300));const shot=await c('Page.captureScreenshot',{format:'png'});await writeFile('/Users/austin/app-dev/VinylGroove/.codex-previews/spotify-collect-mobile.png',Buffer.from(shot.data,'base64'));}
+   await escape();await until(`!${popover}`);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ await click(`[...document.querySelectorAll('header a')].find(a=>a.textContent==='Collection')`);
+ await until(`location.pathname==='/collection'&&document.querySelector('main h1')?.textContent==='Boxes'`);
+ await click(`[...document.querySelectorAll('main button')].find(b=>b.textContent.includes('Spotify finds'))`);
+ await until(`!!document.querySelector('main img[alt="Browser test album — Browser test artist"]')`);
+ check('Collection renders the saved album cover and artist',await evaluate(`document.querySelector('main').textContent.includes('Browser test artist')`));
+ await click(`document.querySelector('main a[href*="record=spotify."]')`);
+ await until(`location.pathname==='/play'&&document.querySelector('main h1')?.textContent==='Browser test album'`);
+ check('Saved album reopens in Play with real track metadata',await evaluate(`document.querySelector('main').textContent.includes('Browser song 1')`));
+ await click(`[...document.querySelectorAll('[aria-label="Audio source"] a')].find(a=>a.textContent==='Spotify')`);
+ await until(`!!(${button('Drop needle')}) && !(${button('Drop needle')}).disabled`);
+ await click(button('Drop needle'));await until('!!__qa.current.state&&!__qa.current.state.paused');
+ check('Saved Spotify edition plays again without another album search',await evaluate(`__qa.events.filter(e=>e.path==='/search').length===1`));
+ await load('Page.reload');
+ await until(`document.querySelector('main h1')?.textContent==='Browser test album'&&!!(${button('Drop needle')})&&!(${button('Drop needle')}).disabled`);
+ check('A full refresh restores the locally collected Spotify album and selected edition',await evaluate(`!__qa.events.some(e=>e.path==='/search')&&!!JSON.parse(localStorage.getItem('vinylgroove.spotify.collection.v1'))[${JSON.stringify(id)}]`));
+ await click(`[...document.querySelectorAll('summary')].find(e=>e.textContent==='Connection options')`);
+ await click(button('Disconnect Spotify'));
+ await until(`!!(${button('Connect Spotify')})`);
+ await click(`[...document.querySelectorAll('header a')].find(a=>a.textContent==='Collection')`);
+ await until(`document.querySelector('main h1')?.textContent==='Boxes'`);
+ await click(`[...document.querySelectorAll('main button')].find(b=>b.textContent.includes('Spotify finds'))`);
+ await until(`!!document.querySelector('main img[alt="Browser test album — Browser test artist"]')`);
+ check('Spotify logout keeps the locally collected album available',await evaluate(`!localStorage.getItem('wax.spotify.token')&&document.querySelector('main').textContent.includes('Browser test album')`));
+ await writeFile('/Users/austin/app-dev/VinylGroove/.codex-previews/spotify-collect-acceptance.json',JSON.stringify({spotifyBackend:'mocked API and SDK',collection:'real app storage in an isolated browser profile',checks},null,2));
+} catch(error) {console.error(error.message);process.exitCode=1;} finally {ws?.close();chrome.kill();}

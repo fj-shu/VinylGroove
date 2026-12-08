@@ -22,8 +22,6 @@ export const Route = createFileRoute("/spotify")({
 function SpotifyPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <p className="font-display text-xs uppercase tracking-widest text-primary">Spotify</p>
-      <h1 className="mb-6 text-3xl font-bold">Your Spotify turntable</h1>
       <SpotifyTurntable />
     </div>
   );

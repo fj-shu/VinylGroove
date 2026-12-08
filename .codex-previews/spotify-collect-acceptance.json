@@ -1,0 +1,70 @@
+{
+  "spotifyBackend": "mocked API and SDK",
+  "collection": "real app storage in an isolated browser profile",
+  "checks": [
+    {
+      "name": "Album detail card removes snapshot text while retaining edition information",
+      "passed": true
+    },
+    {
+      "name": "Collect button sits immediately to the right of Next",
+      "passed": true
+    },
+    {
+      "name": "Saving preserves the three starter albums and adds the current Spotify album once",
+      "passed": true
+    },
+    {
+      "name": "Saved box is marked and cannot receive a duplicate",
+      "passed": true
+    },
+    {
+      "name": "Creating a box saves the current album into it",
+      "passed": true
+    },
+    {
+      "name": "Collecting does not pause or recreate the Spotify player",
+      "passed": true
+    },
+    {
+      "name": "Album cache contains metadata without OAuth tokens",
+      "passed": true
+    },
+    {
+      "name": "Collect stays right of Next at 390px",
+      "passed": true
+    },
+    {
+      "name": "Collection popover fits the 390px viewport",
+      "passed": true
+    },
+    {
+      "name": "Collect stays right of Next at 320px",
+      "passed": true
+    },
+    {
+      "name": "Collection popover fits the 320px viewport",
+      "passed": true
+    },
+    {
+      "name": "Collection renders the saved album cover and artist",
+      "passed": true
+    },
+    {
+      "name": "Saved album reopens in Play with real track metadata",
+      "passed": true
+    },
+    {
+      "name": "Saved Spotify edition plays again without another album search",
+      "passed": true
+    },
+    {
+      "name": "A full refresh restores the locally collected Spotify album and selected edition",
+      "passed": true
+    },
+    {
+      "name": "Spotify logout keeps the locally collected album available",
+      "passed": true
+    }
+  ]
+}

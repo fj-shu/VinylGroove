@@ -1,0 +1,362 @@
+[
+  {
+    "name": "Side B Sound Room",
+    "motif": "side-b",
+    "setting": "sound-room",
+    "initials": "SB"
+  },
+  {
+    "name": "Groove Records",
+    "motif": "groove",
+    "setting": "records",
+    "initials": "GR"
+  },
+  {
+    "name": "Needle Sound Room",
+    "motif": "needle",
+    "setting": "sound-room",
+    "initials": "NS"
+  },
+  {
+    "name": "Static Record Bar",
+    "motif": "static",
+    "setting": "bar",
+    "initials": "SR"
+  },
+  {
+    "name": "Dusty Records",
+    "motif": "dusty",
+    "setting": "records",
+    "initials": "DR"
+  },
+  {
+    "name": "Low Fi Records",
+    "motif": "low-fi",
+    "setting": "records",
+    "initials": "LF"
+  },
+  {
+    "name": "Low Fi Disc Shop",
+    "motif": "low-fi",
+    "setting": "shop",
+    "initials": "LF"
+  },
+  {
+    "name": "Dusty Record Bar",
+    "motif": "dusty",
+    "setting": "bar",
+    "initials": "DR"
+  },
+  {
+    "name": "Needle Disc Shop",
+    "motif": "needle",
+    "setting": "shop",
+    "initials": "ND"
+  },
+  {
+    "name": "Echo Music Exchange",
+    "motif": "echo",
+    "setting": "exchange",
+    "initials": "EM"
+  },
+  {
+    "name": "Static Vinyl House",
+    "motif": "static",
+    "setting": "house",
+    "initials": "SV"
+  },
+  {
+    "name": "Side B Records",
+    "motif": "side-b",
+    "setting": "records",
+    "initials": "SB"
+  },
+  {
+    "name": "Spin Disc Shop",
+    "motif": "spin",
+    "setting": "shop",
+    "initials": "SD"
+  },
+  {
+    "name": "Needle Music Exchange",
+    "motif": "needle",
+    "setting": "exchange",
+    "initials": "NM"
+  },
+  {
+    "name": "Dusty Vinyl House",
+    "motif": "dusty",
+    "setting": "house",
+    "initials": "DV"
+  },
+  {
+    "name": "Groove Sound Room",
+    "motif": "groove",
+    "setting": "sound-room",
+    "initials": "GS"
+  },
+  {
+    "name": "Low Fi Sound Room",
+    "motif": "low-fi",
+    "setting": "sound-room",
+    "initials": "LF"
+  },
+  {
+    "name": "Wax Disc Shop",
+    "motif": "wax",
+    "setting": "shop",
+    "initials": "WD"
+  },
+  {
+    "name": "Groove Disc Shop",
+    "motif": "groove",
+    "setting": "shop",
+    "initials": "GD"
+  },
+  {
+    "name": "Echo Records",
+    "motif": "echo",
+    "setting": "records",
+    "initials": "ER"
+  },
+  {
+    "name": "Low Fi Record Bar",
+    "motif": "low-fi",
+    "setting": "bar",
+    "initials": "LF"
+  },
+  {
+    "name": "Side B Vinyl House",
+    "motif": "side-b",
+    "setting": "house",
+    "initials": "SB"
+  },
+  {
+    "name": "Spin Records",
+    "motif": "spin",
+    "setting": "records",
+    "initials": "SR"
+  },
+  {
+    "name": "Spin Music Exchange",
+    "motif": "spin",
+    "setting": "exchange",
+    "initials": "SM"
+  },
+  {
+    "name": "Wax Records",
+    "motif": "wax",
+    "setting": "records",
+    "initials": "WR"
+  },
+  {
+    "name": "Dusty Music Exchange",
+    "motif": "dusty",
+    "setting": "exchange",
+    "initials": "DM"
+  },
+  {
+    "name": "Low Fi Music Exchange",
+    "motif": "low-fi",
+    "setting": "exchange",
+    "initials": "LF"
+  },
+  {
+    "name": "Needle Vinyl House",
+    "motif": "needle",
+    "setting": "house",
+    "initials": "NV"
+  },
+  {
+    "name": "Echo Disc Shop",
+    "motif": "echo",
+    "setting": "shop",
+    "initials": "ED"
+  },
+  {
+    "name": "Wax Record Bar",
+    "motif": "wax",
+    "setting": "bar",
+    "initials": "WR"
+  },
+  {
+    "name": "Groove Music Exchange",
+    "motif": "groove",
+    "setting": "exchange",
+    "initials": "GM"
+  },
+  {
+    "name": "Spin Record Bar",
+    "motif": "spin",
+    "setting": "bar",
+    "initials": "SR"
+  },
+  {
+    "name": "Crate Vinyl House",
+    "motif": "crate",
+    "setting": "house",
+    "initials": "CV"
+  },
+  {
+    "name": "Static Sound Room",
+    "motif": "static",
+    "setting": "sound-room",
+    "initials": "SS"
+  },
+  {
+    "name": "Static Records",
+    "motif": "static",
+    "setting": "records",
+    "initials": "SR"
+  },
+  {
+    "name": "Needle Records",
+    "motif": "needle",
+    "setting": "records",
+    "initials": "NR"
+  },
+  {
+    "name": "Wax Sound Room",
+    "motif": "wax",
+    "setting": "sound-room",
+    "initials": "WS"
+  },
+  {
+    "name": "Echo Sound Room",
+    "motif": "echo",
+    "setting": "sound-room",
+    "initials": "ES"
+  },
+  {
+    "name": "Side B Disc Shop",
+    "motif": "side-b",
+    "setting": "shop",
+    "initials": "SB"
+  },
+  {
+    "name": "Side B Record Bar",
+    "motif": "side-b",
+    "setting": "bar",
+    "initials": "SB"
+  },
+  {
+    "name": "Crate Disc Shop",
+    "motif": "crate",
+    "setting": "shop",
+    "initials": "CD"
+  },
+  {
+    "name": "Static Music Exchange",
+    "motif": "static",
+    "setting": "exchange",
+    "initials": "SM"
+  },
+  {
+    "name": "Echo Record Bar",
+    "motif": "echo",
+    "setting": "bar",
+    "initials": "ER"
+  },
+  {
+    "name": "Low Fi Vinyl House",
+    "motif": "low-fi",
+    "setting": "house",
+    "initials": "LF"
+  },
+  {
+    "name": "Groove Record Bar",
+    "motif": "groove",
+    "setting": "bar",
+    "initials": "GR"
+  },
+  {
+    "name": "Crate Records",
+    "motif": "crate",
+    "setting": "records",
+    "initials": "CR"
+  },
+  {
+    "name": "Crate Record Bar",
+    "motif": "crate",
+    "setting": "bar",
+    "initials": "CR"
+  },
+  {
+    "name": "Needle Record Bar",
+    "motif": "needle",
+    "setting": "bar",
+    "initials": "NR"
+  },
+  {
+    "name": "Crate Sound Room",
+    "motif": "crate",
+    "setting": "sound-room",
+    "initials": "CS"
+  },
+  {
+    "name": "Wax Music Exchange",
+    "motif": "wax",
+    "setting": "exchange",
+    "initials": "WM"
+  },
+  {
+    "name": "Wax Vinyl House",
+    "motif": "wax",
+    "setting": "house",
+    "initials": "WV"
+  },
+  {
+    "name": "Side B Music Exchange",
+    "motif": "side-b",
+    "setting": "exchange",
+    "initials": "SB"
+  },
+  {
+    "name": "Spin Vinyl House",
+    "motif": "spin",
+    "setting": "house",
+    "initials": "SV"
+  },
+  {
+    "name": "Static Disc Shop",
+    "motif": "static",
+    "setting": "shop",
+    "initials": "SD"
+  },
+  {
+    "name": "DragonGroove",
+    "motif": "dragon",
+    "setting": "none",
+    "initials": "DG"
+  },
+  {
+    "name": "Groove Vinyl House",
+    "motif": "groove",
+    "setting": "house",
+    "initials": "GV"
+  },
+  {
+    "name": "Spin Sound Room",
+    "motif": "spin",
+    "setting": "sound-room",
+    "initials": "SS"
+  },
+  {
+    "name": "Dusty Sound Room",
+    "motif": "dusty",
+    "setting": "sound-room",
+    "initials": "DS"
+  },
+  {
+    "name": "Dusty Disc Shop",
+    "motif": "dusty",
+    "setting": "shop",
+    "initials": "DD"
+  },
+  {
+    "name": "Echo Vinyl House",
+    "motif": "echo",
+    "setting": "house",
+    "initials": "EV"
+  }
+]

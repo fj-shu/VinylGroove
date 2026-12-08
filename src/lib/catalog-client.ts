@@ -4,6 +4,7 @@ import { withoutExpiredMetadata } from "./catalog-model";
 import { catalogQuery } from "./catalog.functions";
 import type { CatalogResult, PublicShop } from "./catalog-model";
 import type { Record as VinylRecord, Store } from "./records";
+import { isSpotifyCollectionRecord, savedSpotifyCollectionRecord } from "./spotify-collection";
 
 export function unwrap<T>(response: CatalogResult<unknown>): T {
   if (!response.ok) throw new Error(response.error);
@@ -17,14 +18,19 @@ export async function fetchCatalogShop(id: string) {
 }
 export async function fetchCatalogAlbums(ids: string[]) {
   const unique = [...new Set(ids)];
+  const sharedIds = unique.filter((id) => !isSpotifyCollectionRecord(id));
   const records: VinylRecord[] = [];
-  for (let i = 0; i < unique.length; i += 100)
+  for (let i = 0; i < sharedIds.length; i += 100)
     records.push(
       ...unwrap<VinylRecord[]>(
-        await catalogQuery({ data: { kind: "albums", ids: unique.slice(i, i + 100) } }),
+        await catalogQuery({ data: { kind: "albums", ids: sharedIds.slice(i, i + 100) } }),
       ),
     );
-  return records;
+  const byId = new Map(records.map((record) => [record.id, record]));
+  return unique.flatMap((id) => {
+    const record = isSpotifyCollectionRecord(id) ? savedSpotifyCollectionRecord(id) : byId.get(id);
+    return record ? [record] : [];
+  });
 }
 export async function fetchCatalogAlbum(queryClient: QueryClient, id: string) {
   // Collection already fetched these public records. Reuse a fresh batch instead
@@ -42,16 +48,25 @@ export async function fetchCatalogAlbum(queryClient: QueryClient, id: string) {
 }
 export function useCatalogRecords(ids: string[], initialRecords: VinylRecord[] = []) {
   const keys = [...new Set(ids)].sort();
+  const sharedKeys = keys.filter((id) => !isSpotifyCollectionRecord(id));
+  const [browserReady, setBrowserReady] = useState(false);
+  useEffect(() => setBrowserReady(true), []);
   const query = useQuery({
-    queryKey: ["catalog", "albums", keys],
-    queryFn: () => fetchCatalogAlbums(keys),
-    enabled: !!keys.length,
+    queryKey: ["catalog", "albums", sharedKeys],
+    queryFn: () => fetchCatalogAlbums(sharedKeys),
+    enabled: !!sharedKeys.length,
     staleTime: 60000,
     refetchInterval: 300000,
   });
   const source = query.data ?? initialRecords;
   useMetadataClock(source.map((record) => record.catalog?.metadataExpiresAt));
   const records = new Map(source.map((record) => [record.id, withoutExpiredMetadata(record)]));
+  if (browserReady) {
+    for (const id of keys) {
+      const saved = savedSpotifyCollectionRecord(id);
+      if (saved) records.set(id, saved);
+    }
+  }
   return { ...query, records };
 }
 

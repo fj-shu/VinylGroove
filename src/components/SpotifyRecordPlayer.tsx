@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type PlaybackState, type SpotifyPlayer } from "@/lib/spotify";
-import { SpotifyDeviceUnavailableError, withSpotifyDevice } from "@/lib/spotify-playback";
+import {
+  SpotifyDeviceUnavailableError,
+  withSpotifyDevice,
+  type SpotifyActivationFailure,
+} from "@/lib/spotify-playback";
 import { spotifyDeadline, SpotifyTimeoutError } from "@/lib/spotify-async";
 import {
   matchesTrack,
@@ -14,13 +18,15 @@ import {
 import { fmt } from "@/lib/records";
 import { RecordSleeve } from "./Sleeve";
 import { TurntableDeck, NEEDLE_REST, NEEDLE_START, NEEDLE_END } from "./TurntableDeck";
+import { SpotifyCollect } from "./SpotifyCollect";
 
 type Props = {
   album: SpotifyAlbum;
   player: SpotifyPlayer;
   deviceId: string;
   autoPlay?: boolean;
-  onDeviceUnavailable?: (message?: string) => void;
+  recordId?: string | undefined;
+  onDeviceUnavailable?: (message?: string, activation?: SpotifyActivationFailure) => void;
 };
 
 const sdkCommand = <T,>(promise: Promise<T>, action: string) =>
@@ -35,6 +41,7 @@ export function SpotifyRecordPlayer({
   player,
   deviceId,
   autoPlay = true,
+  recordId,
   onDeviceUnavailable,
 }: Props) {
   const sides = useMemo(() => splitAlbumSides(album.tracks), [album.tracks]);
@@ -189,7 +196,7 @@ export function SpotifyRecordPlayer({
         if (!(e instanceof Error && e.name === "AbortError")) {
           report(e);
           if (alive.current && e instanceof SpotifyDeviceUnavailableError)
-            onDeviceUnavailable?.(e.message);
+            onDeviceUnavailable?.(e.message, e.activation);
         }
       } finally {
         busyRef.current = false;
@@ -336,9 +343,6 @@ export function SpotifyRecordPlayer({
         <p className="text-muted-foreground">
           {sleeve.artist} · {sleeve.year}
         </p>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Virtual sides follow the album order and are balanced by playing time.
-        </p>
         {!!album.unavailableTracks && (
           <p role="status" className="mt-2 text-xs text-accent">
             {album.unavailableTracks} unavailable track(s) omitted in your Spotify region.
@@ -432,13 +436,16 @@ export function SpotifyRecordPlayer({
             >
               {playing ? "Lift needle" : "Drop needle"}
             </button>
-            <button
-              disabled={disabled || dragging || trackIndex < 0 || trackIndex >= tracks.length - 1}
-              onClick={() => void playAt(side, trackIndex + 1)}
-              className="rounded border px-3 py-2 text-sm disabled:opacity-40"
-            >
-              Next
-            </button>
+            <div className="flex gap-2">
+              <button
+                disabled={disabled || dragging || trackIndex < 0 || trackIndex >= tracks.length - 1}
+                onClick={() => void playAt(side, trackIndex + 1)}
+                className="rounded border px-3 py-2 text-sm disabled:opacity-40"
+              >
+                Next
+              </button>
+              <SpotifyCollect album={album} recordId={recordId} />
+            </div>
           </div>
           <ol aria-label={`Side ${side} tracks`} className="w-full max-w-[460px] space-y-1">
             {tracks.map((t, i) => (

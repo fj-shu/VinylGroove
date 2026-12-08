@@ -4,6 +4,7 @@ import {
   type CatalogSource,
   type CuratedAlbum,
 } from "./dragon-groove";
+import { COLLECTION_ALBUMS } from "./collection-albums";
 
 // Keep the demo genre pool stable: existing generated records and stores depend on it.
 export const GENRES = [
@@ -175,12 +176,13 @@ const PALETTE = [
 const LABELS = ["Grooveline", "Sienna Rec.", "Night Owl", "Polar Disc", "Lantern", "Moss Tone"];
 
 export function getRecord(id: string, genreHint?: Genre): Record {
+  const starter = COLLECTION_ALBUMS.find((entry) => id === `starter.${entry.key}.1`);
+  if (starter) return curatedRecord(starter, id);
   const album = DRAGON_GROOVE_ALBUMS.find((entry) => id === `dragongroove.${entry.key}`);
   return album ? curatedRecord(album) : demoRecord(id, genreHint);
 }
 
-function curatedRecord(album: CuratedAlbum): Record {
-  const id = `dragongroove.${album.key}`;
+function curatedRecord(album: CuratedAlbum, id = `dragongroove.${album.key}`): Record {
   const tracks = album.tracks.map((track, index) => ({
     title: track.title,
     seconds: track.seconds ?? 180,

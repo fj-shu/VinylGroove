@@ -1,0 +1,58 @@
+{
+  "catalog": "local app public shop data",
+  "collection": "isolated browser profile only",
+  "checks": [
+    {
+      "name": "Shop record opens the new detail card",
+      "passed": true
+    },
+    {
+      "name": "Sources sit below the cover and left of album information on desktop",
+      "passed": true
+    },
+    {
+      "name": "Card uses the website card background and primary button color",
+      "passed": true
+    },
+    {
+      "name": "Playback link retains the selected album",
+      "passed": true
+    },
+    {
+      "name": "Removing an album updates the persisted collection",
+      "passed": true
+    },
+    {
+      "name": "Adding an album updates the persisted collection",
+      "passed": true
+    },
+    {
+      "name": "Creating a box also collects the selected album",
+      "passed": true
+    },
+    {
+      "name": "Escape closes the modal",
+      "passed": true
+    },
+    {
+      "name": "Mobile stacks the cover above album information",
+      "passed": true
+    },
+    {
+      "name": "Mobile modal remains inside the viewport without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Mobile collection input remains reachable by scrolling",
+      "passed": true
+    },
+    {
+      "name": "Long album and collection names fit at 320px",
+      "passed": true
+    },
+    {
+      "name": "Clicking the backdrop closes the modal",
+      "passed": true
+    }
+  ]
+}

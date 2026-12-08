@@ -17,6 +17,7 @@ export function Turntable({ record }: { record: Record }) {
   const [dragging, setDragging] = useState(false);
   const [flipping, setFlipping] = useState(false);
   const audio = useRef<VinylAudio | null>(null);
+  const flipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const tracks = record.sides[side];
   const total = tracks.reduce((s, t) => s + t.seconds, 0);
@@ -37,7 +38,10 @@ export function Turntable({ record }: { record: Record }) {
 
   useEffect(() => {
     audio.current = new VinylAudio();
-    return () => audio.current?.stop();
+    return () => {
+      if (flipTimer.current) clearTimeout(flipTimer.current);
+      audio.current?.dispose();
+    };
   }, []);
   useEffect(() => {
     setAngle(REST);
@@ -71,9 +75,10 @@ export function Turntable({ record }: { record: Record }) {
   };
 
   const flip = () => {
+    if (flipping || !record.sides[side === "A" ? "B" : "A"].length) return;
     setAngle(REST);
     setFlipping(true);
-    setTimeout(() => {
+    flipTimer.current = setTimeout(() => {
       setSide((s) => (s === "A" ? "B" : "A"));
       setFlipping(false);
     }, 600);
@@ -113,7 +118,8 @@ export function Turntable({ record }: { record: Record }) {
         </div>
         <button
           onClick={flip}
-          className="shrink-0 rounded-md border border-primary px-4 py-2 font-display text-xs uppercase text-primary transition hover:bg-primary hover:text-primary-foreground"
+          disabled={flipping || !record.sides[side === "A" ? "B" : "A"].length}
+          className="shrink-0 rounded-md border border-primary px-4 py-2 font-display text-xs uppercase text-primary transition hover:bg-primary hover:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
         >
           Flip to side {side === "A" ? "B" : "A"}
         </button>

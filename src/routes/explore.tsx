@@ -1,8 +1,15 @@
 import { fetchCatalogShops } from "@/lib/catalog-client";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { WORLD } from "@/lib/records";
+import {
+  createFileRoute,
+  Link,
+  useNavigate,
+  useRouter,
+  useRouterState,
+} from "@tanstack/react-router";
+import { WORLD, type Store } from "@/lib/records";
 import { WorldMap } from "@/components/WorldMap";
 import { RegionalMap } from "@/components/RegionalMap";
+import { RecordShopIcon } from "@/components/RecordShopIcon";
 import { getExplorationMap } from "@/lib/exploration-map";
 
 type Search = {
@@ -21,10 +28,17 @@ export const Route = createFileRoute("/explore")({
   loader: async ({ deps }) => {
     const continent = WORLD.find((c) => c.id === deps.continent);
     const country = continent?.countries.find((c) => c.name === deps.country);
-    return {
-      map: continent ? await getExplorationMap(continent.id, country?.name) : null,
-      shops: country ? await fetchCatalogShops(country.name) : [],
-    };
+    const map = continent ? await getExplorationMap(continent.id, country?.name) : null;
+    let shops: Store[] = [];
+    let shopsUnavailable = false;
+    if (country) {
+      try {
+        shops = await fetchCatalogShops(country.name);
+      } catch {
+        shopsUnavailable = true;
+      }
+    }
+    return { map, shops, shopsUnavailable };
   },
   head: () => ({
     meta: [
@@ -43,8 +57,10 @@ export const Route = createFileRoute("/explore")({
 
 function ExplorePage() {
   const { continent, country, city: requestedCity } = Route.useSearch();
-  const { map, shops } = Route.useLoaderData();
+  const { map, shops, shopsUnavailable } = Route.useLoaderData();
   const navigate = useNavigate({ from: "/explore" });
+  const router = useRouter();
+  const retrying = useRouterState({ select: (state) => state.isLoading });
   const cont = WORLD.find((c) => c.id === continent);
   const co = cont?.countries.find((c) => c.name === country);
   const city = co?.cities.includes(requestedCity ?? "") ? requestedCity : undefined;
@@ -79,6 +95,18 @@ function ExplorePage() {
       </nav>
 
       <div className="mt-8">
+        {co && shopsUnavailable && (
+          <div role="status" className="mb-6 rounded-lg border bg-card p-4 text-sm">
+            <p>Record shops are temporarily unavailable. You can still explore the map.</p>
+            <button
+              onClick={() => void router.invalidate()}
+              disabled={retrying}
+              className="mt-3 rounded border border-primary px-3 py-1.5 text-primary disabled:opacity-50"
+            >
+              {retrying ? "Retrying…" : "Try again"}
+            </button>
+          </div>
+        )}
         {!cont && (
           <>
             <p className="mb-4 text-muted-foreground">
@@ -123,7 +151,9 @@ function ExplorePage() {
               destinations={co.cities.map((c) => ({
                 id: c,
                 name: c,
-                detail: `${shops.filter((s) => s.city === c).length} record shops`,
+                detail: shopsUnavailable
+                  ? "Shop list unavailable"
+                  : `${shops.filter((s) => s.city === c).length} record shops`,
               }))}
               onPick={(name) =>
                 navigate({ search: { continent, country, city: name }, hash: "record-shops" })
@@ -131,7 +161,7 @@ function ExplorePage() {
             />
           </>
         )}
-        {co && city && (
+        {co && city && !shopsUnavailable && (
           <section
             id="record-shops"
             className="mt-10 scroll-mt-24 space-y-4"
@@ -149,9 +179,7 @@ function ExplorePage() {
                   className="group flex flex-col gap-3 rounded-lg border bg-card p-5 transition hover:border-primary sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-wood font-display text-lg font-bold text-cream">
-                      {s.name[0]}
-                    </div>
+                    <RecordShopIcon name={s.name} />
                     <div>
                       <h3 className="text-lg font-bold group-hover:text-accent">{s.name}</h3>
                       <p className="text-sm text-muted-foreground">
