@@ -1,0 +1,110 @@
+{
+  "spotifyBackend": "mocked API and SDK",
+  "simulation": "real Web Audio, measured output",
+  "checks": [
+    {
+      "name": "Spotify browse does not create a playback device or show a turntable",
+      "passed": true
+    },
+    {
+      "name": "Search works without starting the SDK",
+      "passed": true
+    },
+    {
+      "name": "Recommendations stay below search results and pagination",
+      "passed": true
+    },
+    {
+      "name": "Choosing an exact edition opens Play with Spotify selected",
+      "passed": true
+    },
+    {
+      "name": "Opening Play caches metadata without adding the album to Collection",
+      "passed": true
+    },
+    {
+      "name": "Only Play initializes the single SDK player and waits for a needle drop",
+      "passed": true
+    },
+    {
+      "name": "Play starts Spotify through the existing activation and side queue",
+      "passed": true
+    },
+    {
+      "name": "Next and Prev remain functional on Play",
+      "passed": true
+    },
+    {
+      "name": "The shared tonearm still seeks Spotify playback",
+      "passed": true
+    },
+    {
+      "name": "The shared sleeve still flips manually",
+      "passed": true
+    },
+    {
+      "name": "Collect remains directly after Next",
+      "passed": true
+    },
+    {
+      "name": "Collect explicitly saves the searched edition to a box",
+      "passed": true
+    },
+    {
+      "name": "Returning to Spotify restores the query, results and pagination without searching again",
+      "passed": true
+    },
+    {
+      "name": "Spotify browse stays free of a player and leaves the prior session paused",
+      "passed": true
+    },
+    {
+      "name": "Opening the result again reuses the existing SDK device",
+      "passed": true
+    },
+    {
+      "name": "Refreshing Play restores the exact Spotify edition without a new search",
+      "passed": true
+    },
+    {
+      "name": "Spotify can play again after a refresh",
+      "passed": true
+    },
+    {
+      "name": "Simulated audio remains functional after leaving Spotify",
+      "passed": true
+    },
+    {
+      "name": "Switching back to Spotify restores the edition and reuses the device",
+      "passed": true
+    },
+    {
+      "name": "Spotify playback resumes after switching audio sources",
+      "passed": true
+    },
+    {
+      "name": "Play fits the 390px viewport",
+      "passed": true
+    },
+    {
+      "name": "Play fits the 320px viewport",
+      "passed": true
+    },
+    {
+      "name": "Recommendation covers still search without creating another player",
+      "passed": true
+    },
+    {
+      "name": "An existing Explore or Collection record still defaults to simulated audio",
+      "passed": true
+    },
+    {
+      "name": "Existing catalog records can still select an edition and play through Play",
+      "passed": true
+    },
+    {
+      "name": "No visible playback error remains",
+      "passed": true
+    }
+  ]
+}

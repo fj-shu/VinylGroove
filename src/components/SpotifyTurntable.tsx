@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import * as sp from "@/lib/spotify";
 import { getSpotifyAlbum, type SpotifyAlbum, type SpotifyAlbumSummary } from "@/lib/spotify-record";
 import {
@@ -10,6 +11,8 @@ import {
 import type { Record as VinylRecord } from "@/lib/records";
 import { SpotifyRecordPlayer } from "./SpotifyRecordPlayer";
 import { SpotifyConnect } from "./SpotifyConnect";
+import { SpotifyAccessDialog } from "./SpotifyAccessDialog";
+import { SpotifyRecommendations } from "./SpotifyRecommendations";
 import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
 import { spotifyDeadline } from "@/lib/spotify-async";
 import {
@@ -18,11 +21,25 @@ import {
   type SpotifyPlayerLease,
 } from "@/lib/spotify-session";
 import type { SpotifyActivationFailure } from "@/lib/spotify-playback";
-import { isSpotifyCollectionRecord } from "@/lib/spotify-collection";
+import {
+  isSpotifyCollectionRecord,
+  rememberSpotifyCollectionAlbum,
+} from "@/lib/spotify-collection";
+import { readSpotifySearchState, saveSpotifySearchState } from "@/lib/spotify-search-state";
 import { checkSpotifyConnection, type SpotifyConnectionReport } from "@/lib/spotify-diagnostics";
 
-export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
+export function SpotifyBrowse() {
+  return <SpotifyExperience />;
+}
+
+export function SpotifyTurntable({ record }: { record: VinylRecord }) {
+  return <SpotifyExperience record={record} />;
+}
+
+function SpotifyExperience({ record }: { record?: VinylRecord }) {
+  const navigate = useNavigate();
   const recordId = record?.id;
+  const playbackMode = !!recordId;
   const [clientId, setClientId] = useState("");
   const [redirect, setRedirect] = useState("");
   const [environmentIssue, setEnvironmentIssue] = useState<string | null>(null);
@@ -30,6 +47,7 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
   const [authed, setAuthed] = useState(false);
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState("");
+  const [accessRequestOpen, setAccessRequestOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [deviceId, setDeviceId] = useState("");
   const [sdkPlayer, setSdkPlayer] = useState<sp.SpotifyPlayer | null>(null);
@@ -69,6 +87,7 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
   const [lastQuery, setLastQuery] = useState("");
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [searched, setSearched] = useState(false);
+  const [searchRestored, setSearchRestored] = useState(false);
   const player = useRef<sp.SpotifyPlayer | null>(null);
   const currentAlbum = useRef<SpotifyAlbum | null>(null);
   const previousRecord = useRef(recordId);
@@ -76,6 +95,23 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
   const albumRequest = useRef<AbortController | null>(null);
   const searchRequest = useRef<AbortController | null>(null);
   const boot = useRef<Promise<{ authed: boolean; returnTo?: string; error?: string }> | null>(null);
+  useEffect(() => {
+    if (playbackMode) return;
+    const saved = readSpotifySearchState();
+    if (saved) {
+      setQuery(saved.query);
+      setAlbums(saved.albums);
+      setLastQuery(saved.lastQuery);
+      setNextOffset(saved.nextOffset);
+      setSearched(saved.searched);
+    }
+    setSearchRestored(true);
+  }, [playbackMode]);
+
+  useEffect(() => {
+    if (!playbackMode && searchRestored)
+      saveSpotifySearchState({ query, albums, lastQuery, nextOffset, searched });
+  }, [playbackMode, searchRestored, query, albums, lastQuery, nextOffset, searched]);
   useEffect(
     () => () => {
       diagnosticsRun.current++;
@@ -116,6 +152,7 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
     setQuery(record ? `${record.artist} ${record.title}` : "");
     setError("");
     setNotice("");
+    setAccessRequestOpen(false);
   }, [recordId, record]);
 
   useEffect(() => {
@@ -169,7 +206,7 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
   }, [recordId, record?.catalog?.spotifyAlbumId]);
 
   useEffect(() => {
-    if (!authed) return;
+    if (!authed || !playbackMode) return;
     connectionTrace.current = {
       lastEvent: "loading-sdk",
       connectResolved: null,
@@ -272,7 +309,7 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
       fail(e);
     });
     return () => release();
-  }, [authed, connectionAttempt]);
+  }, [authed, connectionAttempt, playbackMode]);
 
   const deviceUnavailable = useCallback(
     (message?: string, activation?: SpotifyActivationFailure) => {
@@ -305,11 +342,18 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
     [],
   );
 
+  const reportAlbumError = useCallback((error: unknown) => {
+    // A forbidden catalog request can indicate missing app access or another
+    // permission restriction. Offer an access request without claiming its cause.
+    if (error instanceof sp.SpotifyApiError && error.status === 403) setAccessRequestOpen(true);
+    setError(error instanceof Error ? error.message : "Spotify could not load this album.");
+  }, []);
+
   const loadAlbum = useCallback(
     async (id: string, start: boolean, remember: boolean) => {
       if (!authed) return;
       const p = player.current;
-      if (start && !p) return;
+      if (start && playbackMode && !p) return;
       albumRequest.current?.abort();
       const request = new AbortController();
       albumRequest.current = request;
@@ -329,6 +373,12 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
             "This album has no playable tracks in your region. Choose another edition or use simulated audio.",
           );
         if (request.signal.aborted) return;
+        if (!playbackMode) {
+          // Preparing a Play destination does not add the album to a collection box.
+          const selectedRecord = rememberSpotifyCollectionAlbum(selected);
+          await navigate({ to: "/play", search: { record: selectedRecord, source: "spotify" } });
+          return;
+        }
         if (!(await previousPause.current))
           throw new Error(
             "The previous album could not be paused. Click Reconnect turntable to continue.",
@@ -355,12 +405,12 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
         setAlbumOwner(recordId);
         setAlbum(selected);
       } catch (e) {
-        if (!request.signal.aborted) setError((e as Error).message);
+        if (!request.signal.aborted) reportAlbumError(e);
       } finally {
         if (!request.signal.aborted) setLoading(false);
       }
     },
-    [authed, recordId],
+    [authed, recordId, playbackMode, navigate, reportAlbumError],
   );
 
   useEffect(() => {
@@ -383,16 +433,25 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
         setSearched(true);
       })
       .catch((e: Error) => {
-        if (!request.signal.aborted) setError(e.message);
+        if (!request.signal.aborted) reportAlbumError(e);
       })
       .finally(() => {
         if (!request.signal.aborted) setSearching(false);
       });
     return () => request.abort();
-  }, [authed, checking, recordId, record?.artist, record?.title, savedLink.recordId, savedAlbum]);
+  }, [
+    authed,
+    checking,
+    recordId,
+    record?.artist,
+    record?.title,
+    savedLink.recordId,
+    savedAlbum,
+    reportAlbumError,
+  ]);
 
-  const search = async (offset = 0) => {
-    const text = offset ? lastQuery : query.trim();
+  const search = async (offset = 0, searchText?: string) => {
+    const text = offset ? lastQuery : (searchText ?? query).trim();
     if (!text) return;
     searchRequest.current?.abort();
     const request = new AbortController();
@@ -414,7 +473,7 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
       setLastQuery(text);
       setSearched(true);
     } catch (e) {
-      if (!request.signal.aborted) setError((e as Error).message);
+      if (!request.signal.aborted) reportAlbumError(e);
     } finally {
       if (!request.signal.aborted) setSearching(false);
     }
@@ -433,9 +492,14 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
     connectionTrace.current.deviceId = "";
     connectionTrace.current.activation = null;
     setAuthed(false);
+    setAccessRequestOpen(false);
     currentAlbum.current = null;
     setAlbum(null);
     setAlbums([]);
+    setQuery("");
+    setLastQuery("");
+    setNextOffset(null);
+    setSearched(false);
     setSavedLink({ recordId, albumId: null });
     setDeviceId("");
     setError("");
@@ -485,7 +549,11 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
   const needsReconnect = connectionPhase === "failed" || !!error;
 
   return (
-    <section aria-label="Spotify playback" className="min-w-0 space-y-6">
+    <section
+      aria-label={playbackMode ? "Spotify playback" : "Spotify search"}
+      className="min-w-0 space-y-6"
+    >
+      <SpotifyAccessDialog open={accessRequestOpen} onOpenChange={setAccessRequestOpen} />
       {error && (
         <p
           role="alert"
@@ -521,114 +589,134 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
         />
       ) : (
         <>
-          {!recordId && <h1 className="text-2xl font-bold">Spotify turntable</h1>}
-          <div className="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span
-                  className={`flex size-10 shrink-0 items-center justify-center rounded-full ${connectionPhase === "failed" ? "bg-destructive/10 text-destructive" : "bg-primary/15 text-primary"}`}
-                >
-                  {connectionPhase === "failed" ? (
-                    <TriangleAlert className="size-5" aria-hidden="true" />
-                  ) : deviceId ? (
-                    <Check className="size-5" aria-hidden="true" />
-                  ) : (
-                    <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden="true" />
-                  )}
-                </span>
-                <div>
-                  <p role="status" className="text-sm font-medium">
-                    {connectionPhase === "failed"
-                      ? "Connection lost"
-                      : loading
-                        ? "Loading album…"
-                        : deviceId
-                          ? "Connected"
-                          : "Connecting…"}
-                  </p>
-                  {deviceId && !loading && connectionPhase !== "failed" && (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {album ? "Drop the needle to play." : "Choose an album below."}
-                    </p>
-                  )}
-                </div>
-              </div>
-              {needsReconnect && (
-                <button
-                  onClick={reconnect}
-                  className="min-h-10 rounded-md border border-primary bg-primary px-3 text-xs text-primary-foreground"
-                >
-                  Reconnect turntable
-                </button>
-              )}
-            </div>
-            <details className="text-xs">
-              <summary className="flex min-h-10 cursor-pointer items-center text-muted-foreground underline underline-offset-4">
-                Connection options
-              </summary>
-              <div className="flex flex-wrap items-center gap-2 pt-2">
-                <button
-                  disabled={diagnosing}
-                  onClick={() => void diagnose()}
-                  className="min-h-10 rounded-md px-3 text-primary underline underline-offset-4 hover:bg-muted disabled:opacity-50"
-                >
-                  {diagnosing ? "Checking…" : "Check connection"}
-                </button>
-                {!needsReconnect && (
-                  <button
-                    onClick={reconnect}
-                    className="min-h-10 rounded-md border px-3 hover:bg-muted"
-                  >
-                    Reconnect turntable
-                  </button>
-                )}
-                <button
-                  onClick={disconnect}
-                  className="min-h-10 rounded-md px-3 text-muted-foreground underline underline-offset-4 hover:bg-muted"
-                >
-                  Disconnect Spotify
-                </button>
-              </div>
-            </details>
-          </div>
-          {diagnostics && (
-            <div className="space-y-3 rounded border bg-card p-4 text-sm">
-              <p role="status">{diagnostics.recommendation}</p>
-              {(diagnostics.media.drm === "blocked" || diagnostics.media.drm === "unavailable") && (
-                <a
-                  href="https://support.google.com/chrome/answer/4410268?co=GENIE.Platform%3DDesktop&hl=en"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block text-primary underline"
-                >
-                  Chrome protected content settings ↗
-                </a>
-              )}
-              <p className="text-xs text-muted-foreground">
-                This report contains no tokens, emails or device IDs.
+          {!playbackMode && <h1 className="text-2xl font-bold">Spotify</h1>}
+          {!playbackMode ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 sm:p-5">
+              <p role="status" className="flex items-center gap-2 text-sm font-medium">
+                <Check className="size-4 text-primary" aria-hidden="true" /> Connected
               </p>
-              <details>
-                <summary className="cursor-pointer text-primary">Connection details</summary>
-                <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs">
-                  {JSON.stringify(diagnostics, null, 2)}
-                </pre>
-              </details>
               <button
-                onClick={() => {
-                  void (async () => {
-                    try {
-                      await navigator.clipboard.writeText(JSON.stringify(diagnostics, null, 2));
-                      setDiagnosticsCopied(true);
-                    } catch {
-                      setNotice("Open Connection details to select and copy the report.");
-                    }
-                  })();
-                }}
-                className="text-primary underline"
+                onClick={disconnect}
+                className="min-h-10 text-xs text-muted-foreground underline underline-offset-4"
               >
-                {diagnosticsCopied ? "Copied connection report" : "Copy connection report"}
+                Disconnect Spotify
               </button>
             </div>
+          ) : (
+            <>
+              <div className="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`flex size-10 shrink-0 items-center justify-center rounded-full ${connectionPhase === "failed" ? "bg-destructive/10 text-destructive" : "bg-primary/15 text-primary"}`}
+                    >
+                      {connectionPhase === "failed" ? (
+                        <TriangleAlert className="size-5" aria-hidden="true" />
+                      ) : deviceId ? (
+                        <Check className="size-5" aria-hidden="true" />
+                      ) : (
+                        <LoaderCircle
+                          className="size-5 motion-safe:animate-spin"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
+                    <div>
+                      <p role="status" className="text-sm font-medium">
+                        {connectionPhase === "failed"
+                          ? "Connection lost"
+                          : loading
+                            ? "Loading album…"
+                            : deviceId
+                              ? "Connected"
+                              : "Connecting…"}
+                      </p>
+                      {deviceId && !loading && connectionPhase !== "failed" && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {album ? "Drop the needle to play." : "Choose an album below."}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {needsReconnect && (
+                    <button
+                      onClick={reconnect}
+                      className="min-h-10 rounded-md border border-primary bg-primary px-3 text-xs text-primary-foreground"
+                    >
+                      Reconnect turntable
+                    </button>
+                  )}
+                </div>
+                <details className="text-xs">
+                  <summary className="flex min-h-10 cursor-pointer items-center text-muted-foreground underline underline-offset-4">
+                    Connection options
+                  </summary>
+                  <div className="flex flex-wrap items-center gap-2 pt-2">
+                    <button
+                      disabled={diagnosing}
+                      onClick={() => void diagnose()}
+                      className="min-h-10 rounded-md px-3 text-primary underline underline-offset-4 hover:bg-muted disabled:opacity-50"
+                    >
+                      {diagnosing ? "Checking…" : "Check connection"}
+                    </button>
+                    {!needsReconnect && (
+                      <button
+                        onClick={reconnect}
+                        className="min-h-10 rounded-md border px-3 hover:bg-muted"
+                      >
+                        Reconnect turntable
+                      </button>
+                    )}
+                    <button
+                      onClick={disconnect}
+                      className="min-h-10 rounded-md px-3 text-muted-foreground underline underline-offset-4 hover:bg-muted"
+                    >
+                      Disconnect Spotify
+                    </button>
+                  </div>
+                </details>
+              </div>
+              {diagnostics && (
+                <div className="space-y-3 rounded border bg-card p-4 text-sm">
+                  <p role="status">{diagnostics.recommendation}</p>
+                  {(diagnostics.media.drm === "blocked" ||
+                    diagnostics.media.drm === "unavailable") && (
+                    <a
+                      href="https://support.google.com/chrome/answer/4410268?co=GENIE.Platform%3DDesktop&hl=en"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block text-primary underline"
+                    >
+                      Chrome protected content settings ↗
+                    </a>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    This report contains no tokens, emails or device IDs.
+                  </p>
+                  <details>
+                    <summary className="cursor-pointer text-primary">Connection details</summary>
+                    <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs">
+                      {JSON.stringify(diagnostics, null, 2)}
+                    </pre>
+                  </details>
+                  <button
+                    onClick={() => {
+                      void (async () => {
+                        try {
+                          await navigator.clipboard.writeText(JSON.stringify(diagnostics, null, 2));
+                          setDiagnosticsCopied(true);
+                        } catch {
+                          setNotice("Open Connection details to select and copy the report.");
+                        }
+                      })();
+                    }}
+                    className="text-primary underline"
+                  >
+                    {diagnosticsCopied ? "Copied connection report" : "Copy connection report"}
+                  </button>
+                </div>
+              )}
+            </>
           )}
           {album && sdkPlayer && deviceId ? (
             <div className="space-y-4">
@@ -722,12 +810,15 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
                 Spotify link. Availability can vary by region and release date.
               </p>
             )}
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <section
+              aria-label="Spotify album search results"
+              className="grid grid-cols-2 gap-4 sm:grid-cols-4"
+            >
               {albums.map((item) => (
                 <button
                   key={item.id}
                   onClick={() => void loadAlbum(item.id, true, true)}
-                  disabled={!deviceId || loading || item.id === album?.id}
+                  disabled={(playbackMode && !deviceId) || loading || item.id === album?.id}
                   className="min-w-0 text-left disabled:opacity-50"
                 >
                   {item.images[0] && (
@@ -759,7 +850,7 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
                   </p>
                 </button>
               ))}
-            </div>
+            </section>
             {nextOffset !== null && (
               <button
                 disabled={searching}
@@ -768,6 +859,17 @@ export function SpotifyTurntable({ record }: { record?: VinylRecord }) {
               >
                 More results
               </button>
+            )}
+            {!recordId && (
+              <SpotifyRecommendations
+                onSearch={(text) => {
+                  setQuery(text);
+                  void search(0, text);
+                  document
+                    .getElementById("spotify-album-search")
+                    ?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+                }}
+              />
             )}
           </div>
         </>

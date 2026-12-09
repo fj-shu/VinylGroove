@@ -1,17 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SpotifyTurntable } from "@/components/SpotifyTurntable";
+import { SpotifyBrowse } from "@/components/SpotifyTurntable";
 
 export const Route = createFileRoute("/spotify")({
   head: () => ({
     meta: [
-      { title: "Spotify Turntable — VinylGroove" },
+      { title: "Spotify — VinylGroove" },
       {
         name: "description",
         content:
-          "Play Spotify albums with a draggable tonearm, virtual vinyl sides and a flippable sleeve.",
+          "Search Spotify albums, explore your collection recommendations, and listen on the Play page.",
       },
-      { property: "og:title", content: "Spotify Turntable — VinylGroove" },
-      { property: "og:description", content: "Test real album playback through Spotify." },
+      { property: "og:title", content: "Spotify — VinylGroove" },
+      {
+        property: "og:description",
+        content: "Find an album on Spotify and listen on the turntable.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -22,7 +25,7 @@ export const Route = createFileRoute("/spotify")({
 function SpotifyPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <SpotifyTurntable />
+      <SpotifyBrowse />
     </div>
   );
 }

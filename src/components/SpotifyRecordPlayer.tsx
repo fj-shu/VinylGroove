@@ -478,6 +478,7 @@ export function SpotifyRecordPlayer({
         </div>
         <div className="min-w-0 space-y-4">
           <RecordSleeve
+            key={album.id}
             record={sleeve}
             artwork={artwork}
             footer={`${album.label || "Spotify"} · Virtual vinyl edition`}

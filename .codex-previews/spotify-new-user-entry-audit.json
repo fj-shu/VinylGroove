@@ -1,0 +1,36 @@
+{
+  "mode": "fresh isolated browser; no Spotify account or tokens",
+  "sites": [
+    {
+      "origin": "https://spinning-record-atlas.lovable.app",
+      "title": "Spotify Turntable — VinylGroove",
+      "heading": "Play with Spotify",
+      "hasToken": false,
+      "clientId": "",
+      "clientInputVisible": true,
+      "connectDisabled": true,
+      "alerts": []
+    },
+    {
+      "origin": "http://127.0.0.1:8080",
+      "title": "Spotify — VinylGroove",
+      "heading": "Play with Spotify",
+      "hasToken": false,
+      "clientId": "abe73c7d1c8340c8a666f9e8ed3740f9",
+      "clientInputVisible": true,
+      "connectDisabled": false,
+      "alerts": [],
+      "authorization": {
+        "origin": "https://accounts.spotify.com",
+        "path": "/zh-CN/login",
+        "clientId": "abe73c7d1c8340c8a666f9e8ed3740f9",
+        "callback": null,
+        "responseType": null,
+        "pkce": null,
+        "scope": null,
+        "title": "Spotify",
+        "text": "欢迎回来\n电子邮件地址\n继续\n或\n使用 Google 帐号继续\n使用 Facebook 帐号继续\n使用 Apple 帐号继续\n\n没有帐号？\n\n注册\n\n本网站受 reCAPTCHA 保护，并遵守 Google 隐私政策和服务条款。"
+      }
+    }
+  ]
+}

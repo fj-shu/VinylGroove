@@ -1,0 +1,58 @@
+{
+  "spotify": "SDK mocked; outgoing OAuth navigation intercepted without signing in",
+  "simulation": "real Web Audio output measured",
+  "checks": [
+    {
+      "name": "The initial connection card no longer shows Premium Account Needed",
+      "passed": true
+    },
+    {
+      "name": "Connect Spotify first asks whether the user has Premium",
+      "passed": true
+    },
+    {
+      "name": "Asking the question starts no Spotify authorization or SDK session",
+      "passed": true
+    },
+    {
+      "name": "The question and both choices fit the 390px viewport",
+      "passed": true
+    },
+    {
+      "name": "The question and both choices fit the 320px viewport",
+      "passed": true
+    },
+    {
+      "name": "Dismissing the question returns focus without starting login",
+      "passed": true
+    },
+    {
+      "name": "No switches the same record to simulated audio",
+      "passed": true
+    },
+    {
+      "name": "The simulated turntable produces real Web Audio output",
+      "passed": true
+    },
+    {
+      "name": "No does not start OAuth, store tokens or create a Spotify device",
+      "passed": true
+    },
+    {
+      "name": "No from standalone Spotify follows the existing Explore trial entry",
+      "passed": true
+    },
+    {
+      "name": "Yes continues the original Spotify OAuth flow exactly once",
+      "passed": true
+    },
+    {
+      "name": "OAuth retains the shared Client ID, PKCE and exact callback",
+      "passed": true
+    },
+    {
+      "name": "The original record and Spotify source remain the OAuth return destination",
+      "passed": true
+    }
+  ]
+}

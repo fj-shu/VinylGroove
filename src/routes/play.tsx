@@ -38,12 +38,13 @@ export const Route = createFileRoute("/play")({
 
 function PlayPage() {
   const { record: id, source } = Route.useSearch();
-  const { boxes } = useCollection();
+  const { boxes, ready } = useCollection();
   const { selected } = Route.useLoaderData();
   const all = Array.from(new Set(boxes.flatMap((b) => b.recordIds)));
   const { records } = useCatalogRecords([...all, ...(id ? [id] : [])], selected ? [selected] : []);
   const record = (id ? records.get(id) : null) ?? selected;
   const audioSource = record?.catalog && source === "spotify" ? "spotify" : "demo";
+  const loadingLocalAlbum = !!id && isSpotifyCollectionRecord(id) && !ready;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -91,9 +92,13 @@ function PlayPage() {
         </>
       ) : (
         <div className="mb-8">
-          <h1 className="text-3xl font-bold">{id ? "Record unavailable" : "Pick a record"}</h1>
+          <h1 className="text-3xl font-bold">
+            {loadingLocalAlbum ? "Loading album…" : id ? "Record unavailable" : "Pick a record"}
+          </h1>
           <p className="text-muted-foreground">
-            Choose something from your boxes to put on the turntable.
+            {loadingLocalAlbum
+              ? "Restoring your selected Spotify edition."
+              : "Choose something from your boxes to put on the turntable."}
           </p>
         </div>
       )}

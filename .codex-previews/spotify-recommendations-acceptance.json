@@ -1,0 +1,58 @@
+{
+  "spotifyBackend": "mocked API and SDK",
+  "collection": "real local app catalog and isolated browser storage",
+  "checks": [
+    {
+      "name": "Eight collected albums across duplicate boxes produce five unique recommended covers",
+      "passed": true
+    },
+    {
+      "name": "Recommended contains no visible album labels or descriptions",
+      "passed": true
+    },
+    {
+      "name": "Desktop recommendations use five columns",
+      "passed": true
+    },
+    {
+      "name": "Typing leaves the random sample and order unchanged",
+      "passed": true
+    },
+    {
+      "name": "A cover fills the selected artist and album and searches immediately",
+      "passed": true
+    },
+    {
+      "name": "Search shortcuts wait for an explicit edition choice before playback",
+      "passed": true
+    },
+    {
+      "name": "Recommended appears below the search results",
+      "passed": true
+    },
+    {
+      "name": "Recommendation searches preserve the playing device and album",
+      "passed": true
+    },
+    {
+      "name": "Playback and search results do not reshuffle recommended covers",
+      "passed": true
+    },
+    {
+      "name": "At 390px covers scroll horizontally without overflowing the page",
+      "passed": true
+    },
+    {
+      "name": "At 320px covers scroll horizontally without overflowing the page",
+      "passed": true
+    },
+    {
+      "name": "Recommendations also load albums collected directly from Spotify",
+      "passed": true
+    },
+    {
+      "name": "An empty Collection hides the Recommended section",
+      "passed": true
+    }
+  ]
+}
