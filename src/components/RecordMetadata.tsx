@@ -4,16 +4,30 @@ export function RecordMetadata({
   record,
   audioSource = "catalog",
   showPlaybackSummary = true,
+  section = "all",
+  className,
 }: {
   record: Record;
   audioSource?: "demo" | "spotify" | "catalog";
   showPlaybackSummary?: boolean;
+  section?: "all" | "edition" | "notices" | "sources";
+  className?: string;
 }) {
   if (!record.catalog) return null;
   const estimated = [...record.sides.A, ...record.sides.B].some((track) => track.durationEstimated);
+  const edition = section === "all" || section === "edition";
+  const notices = section === "all" || section === "notices";
+  const sources = section === "all" || section === "sources";
+  if (
+    section === "notices" &&
+    record.catalog.metadataStatus !== "unavailable" &&
+    !(record.catalog.managed && !record.catalog.spotifyAlbumId) &&
+    !(estimated && audioSource !== "spotify")
+  )
+    return null;
   return (
-    <div className="mt-3 space-y-2 text-xs">
-      {showPlaybackSummary && (
+    <div className={className ?? "mt-3 space-y-2 text-xs"}>
+      {section === "all" && showPlaybackSummary && (
         <p className="font-display text-primary">
           {audioSource === "spotify"
             ? "Spotify playback"
@@ -23,36 +37,44 @@ export function RecordMetadata({
           · Virtual A/B sides
         </p>
       )}
-      {record.catalog.releaseNote && <p className="text-accent">{record.catalog.releaseNote}</p>}
-      <p className="text-muted-foreground">{record.catalog.editionNote}</p>
-      {record.catalog.metadataStatus === "unavailable" && (
+      {edition && record.catalog.releaseNote && (
+        <p className="text-accent">{record.catalog.releaseNote}</p>
+      )}
+      {edition && (
+        <p className="text-muted-foreground">
+          {record.catalog.editionNote.replace("Static catalog snapshot: 2026-11-04.", "").trim()}
+        </p>
+      )}
+      {notices && record.catalog.metadataStatus === "unavailable" && (
         <p role="status" className="text-accent">
           Source metadata could not be refreshed. The shop and your collection are preserved.
         </p>
       )}
-      {record.catalog.managed && !record.catalog.spotifyAlbumId && (
+      {notices && record.catalog.managed && !record.catalog.spotifyAlbumId && (
         <p className="text-muted-foreground">
           No shared Spotify match is confirmed yet. Simulated audio remains available.
         </p>
       )}
-      {estimated && audioSource !== "spotify" && (
+      {notices && estimated && audioSource !== "spotify" && (
         <p className="text-muted-foreground">
           ~ marks a demo duration where the source does not list a time.
         </p>
       )}
-      <div className="flex flex-wrap gap-x-4 gap-y-1">
-        {record.catalog.sources.map((source) => (
-          <a
-            key={source.url}
-            href={source.url}
-            target="_blank"
-            rel="noreferrer"
-            className="text-primary underline underline-offset-2"
-          >
-            {source.label} ↗
-          </a>
-        ))}
-      </div>
+      {sources && (
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
+          {record.catalog.sources.map((source) => (
+            <a
+              key={source.url}
+              href={source.url}
+              target="_blank"
+              rel="noreferrer"
+              className="max-w-full break-words text-primary underline underline-offset-2"
+            >
+              {source.label} ↗
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

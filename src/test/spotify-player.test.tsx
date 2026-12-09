@@ -94,6 +94,16 @@ afterEach(() => {
 });
 
 describe("Spotify vinyl controls", () => {
+  it("places collection immediately after Next without changing playback", async () => {
+    const mock = await mount();
+    expect(screen.getByRole("button", { name: "Next" }).nextElementSibling).toBe(
+      screen.getByRole("button", { name: "Add to collection" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add to collection" }));
+    expect(screen.getByRole("heading", { name: "Add to a box" })).toBeInTheDocument();
+    expect(mock.player.pause).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Lift needle" })).toBeEnabled();
+  });
   it.each(["audio activation", "pause", "seek"])(
     "recovers from a stalled SDK %s command",
     async (action) => {

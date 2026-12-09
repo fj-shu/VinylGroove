@@ -1,7 +1,25 @@
 import { api, SpotifyApiError } from "./spotify";
 
+export type SpotifyActivationFailure = {
+  reason: "restricted" | "not-listed" | "not-active" | "command-404";
+  attempts: number;
+  transferAccepted: boolean;
+  targetListed: boolean;
+  targetActive: boolean | null;
+  lastHttpStatus: 404 | null;
+};
+
 export class SpotifyDeviceUnavailableError extends Error {
-  constructor() {
+  constructor(
+    public readonly activation: SpotifyActivationFailure = {
+      reason: "command-404",
+      attempts: 0,
+      transferAccepted: false,
+      targetListed: false,
+      targetActive: null,
+      lastHttpStatus: 404,
+    },
+  ) {
     super(
       "Spotify could not activate this browser's device. Click Reconnect turntable, then drop the needle again.",
     );
@@ -13,7 +31,7 @@ function checkConnection(signal: AbortSignal) {
   if (signal.aborted) throw new DOMException("Spotify connection changed.", "AbortError");
 }
 
-function waitForDevice(signal: AbortSignal) {
+function waitForDevice(signal: AbortSignal, milliseconds: number) {
   checkConnection(signal);
   return new Promise<void>((resolve, reject) => {
     const abort = () => {
@@ -24,17 +42,29 @@ function waitForDevice(signal: AbortSignal) {
     const timer = setTimeout(() => {
       signal.removeEventListener("abort", abort);
       resolve();
-    }, 400);
+    }, milliseconds);
     signal.addEventListener("abort", abort, { once: true });
   });
 }
 
 const deviceNotFound = (error: unknown) => error instanceof SpotifyApiError && error.status === 404;
+// SDK ready can precede Web API registration. Back off rather than exhausting
+// the registration window within two seconds or continuously hammering transfer.
+const REGISTRATION_DELAYS = [400, 800, 1600, 2000, 2000, 2000, 2000];
 
 // SDK ready is not a confirmation that the Web API sees this as the active device.
 async function activateDevice(id: string, signal: AbortSignal, forceTransfer = false) {
   let transferred = false;
-  for (let attempt = 0; attempt < 6; attempt++) {
+  const trace: SpotifyActivationFailure = {
+    reason: "not-listed",
+    attempts: 0,
+    transferAccepted: false,
+    targetListed: false,
+    targetActive: null,
+    lastHttpStatus: null,
+  };
+  for (let attempt = 0; attempt <= REGISTRATION_DELAYS.length; attempt++) {
+    trace.attempts = attempt + 1;
     checkConnection(signal);
     try {
       const { devices } = await api<{
@@ -42,7 +72,11 @@ async function activateDevice(id: string, signal: AbortSignal, forceTransfer = f
       }>("/me/player/devices", { signal });
       checkConnection(signal);
       const target = devices.find((device) => device.id === id);
-      if (target?.is_restricted) throw new SpotifyDeviceUnavailableError();
+      trace.targetListed = !!target;
+      trace.targetActive = target?.is_active ?? null;
+      trace.reason = target ? "not-active" : "not-listed";
+      if (target?.is_restricted)
+        throw new SpotifyDeviceUnavailableError({ ...trace, reason: "restricted" });
       if (target?.is_active && (!forceTransfer || transferred)) return;
       if (!transferred) {
         await api("/me/player", {
@@ -52,13 +86,16 @@ async function activateDevice(id: string, signal: AbortSignal, forceTransfer = f
           body: JSON.stringify({ device_ids: [id], play: false }),
         });
         transferred = true;
+        trace.transferAccepted = true;
       }
     } catch (error) {
       if (!deviceNotFound(error)) throw error;
+      trace.lastHttpStatus = 404;
     }
-    if (attempt < 5) await waitForDevice(signal);
+    const delay = REGISTRATION_DELAYS[attempt];
+    if (delay !== undefined) await waitForDevice(signal, delay);
   }
-  throw new SpotifyDeviceUnavailableError();
+  throw new SpotifyDeviceUnavailableError(trace);
 }
 
 export async function withSpotifyDevice(

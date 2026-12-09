@@ -14,6 +14,34 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("Spotify device activation", () => {
+  it("waits through delayed Web API registration and never substitutes a different active device", async () => {
+    const started = Date.now();
+    let transferred = false;
+    vi.mocked(api).mockImplementation(async (path) => {
+      const registered = Date.now() - started >= 5000;
+      if (path === "/me/player") {
+        if (!registered) throw new SpotifyApiError(404, "Device not found");
+        transferred = true;
+        return undefined as never;
+      }
+      return (
+        registered
+          ? { devices: [{ id: "browser", is_active: transferred }] }
+          : { devices: [{ id: "other-browser", is_active: true }] }
+      ) as never;
+    });
+    const play = vi.fn(async () => {});
+    const pending = withSpotifyDevice("browser", new AbortController().signal, play);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(play).not.toHaveBeenCalled();
+    await vi.runAllTimersAsync();
+    await pending;
+    expect(play).toHaveBeenCalledTimes(1);
+    for (const [path, options] of vi.mocked(api).mock.calls) {
+      if (path === "/me/player")
+        expect(JSON.parse(options!.body as string).device_ids).toEqual(["browser"]);
+    }
+  });
   it("uses an already active browser without transferring another session", async () => {
     vi.mocked(api).mockResolvedValue(active);
     const play = vi.fn(async () => {});
@@ -79,7 +107,7 @@ describe("Spotify device activation", () => {
     const rejected = expect(pending).rejects.toBeInstanceOf(SpotifyDeviceUnavailableError);
     await vi.runAllTimersAsync();
     await rejected;
-    expect(api).toHaveBeenCalledTimes(12);
+    expect(api).toHaveBeenCalledTimes(16);
     expect(play).not.toHaveBeenCalled();
   });
 
@@ -93,6 +121,43 @@ describe("Spotify device activation", () => {
     await pending;
     expect(play.mock.calls).toEqual([[false], [true]]);
     expect(vi.mocked(api).mock.calls.filter(([path]) => path === "/me/player")).toHaveLength(1);
+  });
+
+  it("distinguishes an accepted transfer that never becomes active from a missing device", async () => {
+    vi.mocked(api).mockImplementation(
+      async (path) =>
+        (path === "/me/player"
+          ? undefined
+          : { devices: [{ id: "browser", is_active: false }] }) as never,
+    );
+    const play = vi.fn(async () => {});
+    const pending = withSpotifyDevice("browser", new AbortController().signal, play);
+    const rejected = expect(pending).rejects.toMatchObject({
+      activation: {
+        reason: "not-active",
+        attempts: 8,
+        transferAccepted: true,
+        targetListed: true,
+        targetActive: false,
+      },
+    });
+    await vi.runAllTimersAsync();
+    await rejected;
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it("reports restricted devices without attempting transfer or playback", async () => {
+    vi.mocked(api).mockResolvedValue({
+      devices: [{ id: "browser", is_active: true, is_restricted: true }],
+    } as never);
+    const play = vi.fn(async () => {});
+    await expect(
+      withSpotifyDevice("browser", new AbortController().signal, play),
+    ).rejects.toMatchObject({
+      activation: { reason: "restricted", attempts: 1, transferAccepted: false },
+    });
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(play).not.toHaveBeenCalled();
   });
 
   it("reports a reconnect action after a second command 404", async () => {
