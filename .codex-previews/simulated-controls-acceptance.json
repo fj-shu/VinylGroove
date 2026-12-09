@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-10",
+  "scope": "Simulated audio only; real Web Audio, isolated local browser storage",
+  "checks": [
+    {
+      "name": "All requested controls are present",
+      "passed": true
+    },
+    {
+      "name": "Prev and Next start disabled",
+      "passed": true
+    },
+    {
+      "name": "Drop needle produces real Web Audio output",
+      "passed": true
+    },
+    {
+      "name": "Next plays the second track on side A",
+      "passed": true
+    },
+    {
+      "name": "Lift needle silences audio and retains elapsed time",
+      "passed": true
+    },
+    {
+      "name": "Drop resumes the same track",
+      "passed": true
+    },
+    {
+      "name": "Prev plays the first track and disables at the boundary",
+      "passed": true
+    },
+    {
+      "name": "Collect saves the original record ID and prevents duplicates",
+      "passed": true
+    },
+    {
+      "name": "Collect keeps audio playing",
+      "passed": true
+    },
+    {
+      "name": "Collect creates a new box and saves the album",
+      "passed": true
+    },
+    {
+      "name": "Flip parks the needle and waits for Drop",
+      "passed": true
+    },
+    {
+      "name": "Drop plays the first track on side B",
+      "passed": true
+    },
+    {
+      "name": "The end of side disables Next",
+      "passed": true
+    },
+    {
+      "name": "Drop restarts the current side after its end",
+      "passed": true
+    },
+    {
+      "name": "Controls fit at 390px and Collect stays beside Next",
+      "passed": true
+    },
+    {
+      "name": "Collect popover fits at 390px",
+      "passed": true
+    },
+    {
+      "name": "Controls fit at 320px and Collect stays beside Next",
+      "passed": true
+    },
+    {
+      "name": "Collect popover fits at 320px",
+      "passed": true
+    },
+    {
+      "name": "Collection survives a page refresh",
+      "passed": true
+    }
+  ]
+}

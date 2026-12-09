@@ -165,6 +165,7 @@
 - `/spotify` 不创建 SDK 播放器。选择搜索结果后，保存该版本的公开专辑资料，进入 `/play?record=spotify.<albumId>&source=spotify`；不按标题重新匹配版本。
 - Play 使用原有唱机、设备恢复、A/B 面、选曲、封套翻转和 Collect。进入页面后按 **Drop needle** 开始播放；模拟音源仍保留，并继续作为普通唱片的默认音源。
 - 选择专辑仅缓存资料，不自动加入 Collection；按 **Next** 右侧的 **Collect** 后才加入唱片箱。
+- 模拟音源也提供 **Prev → Drop needle / Lift needle → Next → Collect**（2026-12-10）。Prev / Next 只切换当前面的曲目；Lift needle 保留进度，Drop needle 继续播放，当前面结束后再按则从头播放。翻面后等待重新放针。两种音源共用收藏弹窗，可加入现有唱片箱或建立新箱，并保留原唱片 ID。
 - 当前标签的搜索词、结果与翻页位置保存在 sessionStorage；从 Play 返回 Spotify 时直接恢复。专辑资料缓存仍保存在 localStorage，刷新 Play 后可恢复具体版本。
 - 共享播放会话保留：离开 Play 后暂停，30 秒内返回可复用原设备。Spotify 搜索页面本身不接管设备。
 
