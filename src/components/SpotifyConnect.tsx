@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Copy, Headphones, LoaderCircle } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
 type SpotifyConnectProps = {
   clientId: string;
@@ -22,12 +23,14 @@ export function SpotifyConnect({
 }: SpotifyConnectProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [premiumQuestionOpen, setPremiumQuestionOpen] = useState(false);
   const [error, setError] = useState("");
   const [touched, setTouched] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyHint, setCopyHint] = useState("");
   const submitting = useRef(false);
   const input = useRef<HTMLInputElement>(null);
+  const connectButton = useRef<HTMLButtonElement>(null);
   const validClientId = /^[a-z0-9]{32}$/i.test(clientId.trim());
   const invalidClientId = touched && !validClientId;
   const Heading = recordId ? "h2" : "h1";
@@ -35,7 +38,7 @@ export function SpotifyConnect({
     ? `/play?${new URLSearchParams({ record: recordId, source: "demo" })}`
     : "/explore";
 
-  const connect = async (event: FormEvent<HTMLFormElement>) => {
+  const askAboutPremium = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (environmentIssue || submitting.current) return;
     setTouched(true);
@@ -45,7 +48,14 @@ export function SpotifyConnect({
       input.current?.focus();
       return;
     }
+    setError("");
+    setPremiumQuestionOpen(true);
+  };
+
+  const connect = async () => {
+    if (environmentIssue || submitting.current || !validClientId) return;
     submitting.current = true;
+    setPremiumQuestionOpen(false);
     setConnecting(true);
     setError("");
     try {
@@ -63,9 +73,42 @@ export function SpotifyConnect({
       <div className="space-y-2 text-center">
         <Headphones className="mx-auto mb-4 size-8 text-primary" aria-hidden="true" />
         <Heading className="text-2xl font-bold">Play with Spotify</Heading>
-        <p className="text-sm text-muted-foreground">Spotify Premium required</p>
       </div>
-      <form onSubmit={(event) => void connect(event)} className="space-y-4" aria-busy={connecting}>
+      <Dialog open={premiumQuestionOpen} onOpenChange={setPremiumQuestionOpen}>
+        <DialogContent
+          className="w-[calc(100%-2rem)] max-w-md rounded-2xl border-primary/20 bg-card p-6 shadow-deep sm:p-8"
+          onCloseAutoFocus={(event) => {
+            if (connectButton.current && !connectButton.current.disabled) {
+              event.preventDefault();
+              connectButton.current.focus();
+            }
+          }}
+        >
+          <DialogTitle className="pr-5 font-display text-xl leading-snug">
+            Do you have Spotify Premium?
+          </DialogTitle>
+          <DialogDescription className="leading-relaxed">
+            Choose Spotify playback or try simulated audio.
+          </DialogDescription>
+          <div className="mt-2 flex flex-col gap-3">
+            <button
+              type="button"
+              disabled={connecting}
+              onClick={() => void connect()}
+              className="min-h-12 rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:opacity-50"
+            >
+              Yes, connect Spotify
+            </button>
+            <a
+              href={demoUrl}
+              className="flex min-h-12 items-center justify-center rounded-lg border px-4 py-3 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              No, try simulated audio
+            </a>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <form onSubmit={askAboutPremium} className="space-y-4" aria-busy={connecting}>
         {environmentIssue && (
           <div role="alert" className="space-y-2 rounded-lg border border-primary/40 p-3 text-sm">
             <p>{environmentIssue}</p>
@@ -86,6 +129,7 @@ export function SpotifyConnect({
           </p>
         )}
         <button
+          ref={connectButton}
           disabled={connecting || !!environmentIssue || !clientId.trim()}
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1DB954] px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-[#1ed760] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1DB954] disabled:cursor-not-allowed disabled:opacity-50"
         >

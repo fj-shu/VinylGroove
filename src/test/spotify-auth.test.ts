@@ -2,6 +2,8 @@ import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   authorizationUrl,
+  DEFAULT_SPOTIFY_CLIENT_ID,
+  getClientId,
   completeLogin,
   getToken,
   logout,
@@ -25,9 +27,30 @@ beforeEach(() => {
   });
   vi.stubGlobal("fetch", vi.fn());
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe("Spotify authorization and session", () => {
+  it("starts authorization with the shared default app without manual setup", async () => {
+    localStorage.removeItem("wax.spotify.clientId");
+    vi.stubEnv("VITE_SPOTIFY_CLIENT_ID", "");
+    expect(getClientId()).toBe("abe73c7d1c8340c8a666f9e8ed3740f9");
+    const url = new URL(await authorizationUrl());
+    expect(url.searchParams.get("client_id")).toBe(DEFAULT_SPOTIFY_CLIENT_ID);
+    expect(JSON.parse(sessionStorage.getItem(OAUTH)!).clientId).toBe(DEFAULT_SPOTIFY_CLIENT_ID);
+  });
+
+  it("falls back from an invalid browser ID and retains explicit valid overrides", () => {
+    localStorage.setItem("wax.spotify.clientId", "invalid");
+    vi.stubEnv("VITE_SPOTIFY_CLIENT_ID", "");
+    expect(getClientId()).toBe(DEFAULT_SPOTIFY_CLIENT_ID);
+    vi.stubEnv("VITE_SPOTIFY_CLIENT_ID", "b".repeat(32));
+    expect(getClientId()).toBe("b".repeat(32));
+    setClientId("c".repeat(32));
+    expect(getClientId()).toBe("c".repeat(32));
+  });
   it.each([
     "http://10.2.12.155:8080/spotify",
     "http://music.example:8080/spotify",

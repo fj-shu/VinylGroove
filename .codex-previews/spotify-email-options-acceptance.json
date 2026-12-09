@@ -1,0 +1,208 @@
+{
+  "spotifyBackend": "mocked API and SDK",
+  "webmail": "real public sign-in pages; no account login or email sent",
+  "clipboard": "stubbed; no system clipboard access",
+  "measurements": [
+    {
+      "width": 390,
+      "dialogWidth": 358,
+      "dialogHeight": 599.5,
+      "scrollHeight": 598,
+      "clientHeight": 598,
+      "overflow": false,
+      "contentOverflow": false,
+      "within": true,
+      "expanded": false
+    },
+    {
+      "width": 320,
+      "dialogWidth": 288,
+      "dialogHeight": 652.5,
+      "scrollHeight": 651,
+      "clientHeight": 651,
+      "overflow": false,
+      "contentOverflow": false,
+      "within": true,
+      "expanded": false
+    },
+    {
+      "width": 390,
+      "dialogWidth": 358,
+      "dialogHeight": 759.59375,
+      "scrollHeight": 764,
+      "clientHeight": 758,
+      "overflow": false,
+      "contentOverflow": false,
+      "within": true,
+      "expanded": true
+    },
+    {
+      "width": 320,
+      "dialogWidth": 288,
+      "dialogHeight": 759.59375,
+      "scrollHeight": 817,
+      "clientHeight": 758,
+      "overflow": false,
+      "contentOverflow": false,
+      "within": true,
+      "expanded": true
+    },
+    {
+      "width": 320,
+      "dialogWidth": 288,
+      "dialogHeight": 759.59375,
+      "scrollHeight": 1052,
+      "clientHeight": 758,
+      "overflow": false,
+      "contentOverflow": false,
+      "within": true,
+      "expanded": true
+    }
+  ],
+  "external": [
+    {
+      "provider": "Gmail",
+      "origin": "https://accounts.google.com",
+      "path": "/v3/signin/identifier",
+      "title": "Gmail",
+      "text": "登录\n\n请使用您的 Google 账号登录，以便继续前往 Gmail。该浏览器中的其他 Google 应用都将可以访问此账号。\n\n邮箱或电话号码\n\n忘记了邮箱？\n\n不是您自己的计算机？请使用无痕浏览窗口进行登录。 详细了解如何使用访客模式\n\n下一步\n创建账号\n繁體中文\n简体中文\n日本語\n中文（香港）\nAfrikaans\nazərbaycan\nbosanski\ncatalà\nČeština\nCymraeg\nDansk\nDeutsch\neesti\nEnglish (United Kingdom)\nEnglish (United States)\nEspañol (España)\nEspañol (Latinoamérica)\neuskara\nFilipino\nFrançais (Canada)\nF"
+    },
+    {
+      "provider": "Outlook",
+      "origin": "https://login.microsoftonline.com",
+      "path": "/common/oauth2/v2.0/authorize",
+      "title": "登录到您的帐户",
+      "text": "尝试使你登录\n取消\n\n\n使用条款 隐私与 Cookie ..."
+    }
+  ],
+  "checks": [
+    {
+      "name": "A forbidden album opens a themed dialog with two readable steps",
+      "passed": true
+    },
+    {
+      "name": "The developer address is visible and all copy is English",
+      "passed": true
+    },
+    {
+      "name": "The initial dialog fits 390px without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Email developer is reachable with a touch-size target at 390px",
+      "passed": true
+    },
+    {
+      "name": "Close is reachable with a touch-size target at 390px",
+      "passed": true
+    },
+    {
+      "name": "Copy request is reachable with a touch-size target at 390px",
+      "passed": true
+    },
+    {
+      "name": "The initial dialog fits 320px without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Email developer is reachable with a touch-size target at 320px",
+      "passed": true
+    },
+    {
+      "name": "Close is reachable with a touch-size target at 320px",
+      "passed": true
+    },
+    {
+      "name": "Copy request is reachable with a touch-size target at 320px",
+      "passed": true
+    },
+    {
+      "name": "Email developer immediately reveals Gmail, Outlook and a mail-app fallback",
+      "passed": true
+    },
+    {
+      "name": "Web compose links preserve recipient, subject and an email-only request",
+      "passed": true
+    },
+    {
+      "name": "The expanded dialog fits 390px without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Email developer is reachable with a touch-size target at 390px",
+      "passed": true
+    },
+    {
+      "name": "Close is reachable with a touch-size target at 390px",
+      "passed": true
+    },
+    {
+      "name": "Copy request is reachable with a touch-size target at 390px",
+      "passed": true
+    },
+    {
+      "name": "The expanded dialog fits 320px without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Email developer is reachable with a touch-size target at 320px",
+      "passed": true
+    },
+    {
+      "name": "Close is reachable with a touch-size target at 320px",
+      "passed": true
+    },
+    {
+      "name": "Copy request is reachable with a touch-size target at 320px",
+      "passed": true
+    },
+    {
+      "name": "Gmail opens a real browser tab without a desktop mail handler",
+      "passed": true
+    },
+    {
+      "name": "Gmail reaches its web sign-in or compose page",
+      "passed": true
+    },
+    {
+      "name": "Outlook opens a real browser tab without a desktop mail handler",
+      "passed": true
+    },
+    {
+      "name": "Outlook reaches its web sign-in or compose page",
+      "passed": true
+    },
+    {
+      "name": "Copy request has visible feedback and includes everything needed to contact the developer",
+      "passed": true
+    },
+    {
+      "name": "Missing clipboard support exposes a selected message for manual copy",
+      "passed": true
+    },
+    {
+      "name": "The expanded dialog fits 320px without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Email developer is reachable with a touch-size target at 320px",
+      "passed": true
+    },
+    {
+      "name": "Close is reachable with a touch-size target at 320px",
+      "passed": true
+    },
+    {
+      "name": "Copy request is reachable with a touch-size target at 320px",
+      "passed": true
+    },
+    {
+      "name": "Closing preserves the selected search and restores keyboard focus",
+      "passed": true
+    },
+    {
+      "name": "A new request starts with clean email options and copy feedback",
+      "passed": true
+    }
+  ]
+}

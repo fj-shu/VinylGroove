@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Record } from "@/lib/records";
 import { fmt } from "@/lib/records";
 import { RecordCover } from "./RecordCover";
+
+const FLIP_INTERVAL = 10000;
 
 type SleeveDetails = Pick<Record, "title" | "artist" | "label"> & {
   year: string | number;
@@ -33,12 +35,24 @@ export function RecordSleeve({
   footer: string;
 }) {
   const [back, setBack] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const flip = useCallback(function flipSleeve() {
+    setBack((value) => !value);
+    // Cancel immediately on a manual click, including just before an automatic flip.
+    clearTimeout(timer.current);
+    timer.current = setTimeout(flipSleeve, FLIP_INTERVAL);
+  }, []);
+
+  useEffect(() => {
+    timer.current = setTimeout(flip, FLIP_INTERVAL);
+    return () => clearTimeout(timer.current);
+  }, [flip]);
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="w-full max-w-[380px] [perspective:1400px]">
         <button
-          onClick={() => setBack((b) => !b)}
-          className="relative block aspect-square w-full preserve-3d transition-transform duration-700"
+          onClick={flip}
+          className="relative block aspect-square w-full preserve-3d transition-transform duration-700 motion-reduce:transition-none"
           style={{ transform: back ? "rotateY(180deg)" : "none" }}
           aria-label="Flip sleeve"
           aria-pressed={back}

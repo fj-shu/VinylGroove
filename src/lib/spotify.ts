@@ -67,8 +67,15 @@ export function spotifyEnvironmentIssue(): string | null {
   return null;
 }
 
-export const getClientId = () =>
-  localStorage.getItem(K.client) || import.meta.env["VITE_SPOTIFY_CLIENT_ID"]?.trim() || "";
+// Public app identifier; PKCE does not use a browser-side Client Secret.
+export const DEFAULT_SPOTIFY_CLIENT_ID = "abe73c7d1c8340c8a666f9e8ed3740f9";
+export const getClientId = () => {
+  const candidates = [localStorage.getItem(K.client), import.meta.env["VITE_SPOTIFY_CLIENT_ID"]];
+  return (
+    candidates.map((id) => id?.trim()).find((id) => id && /^[a-z0-9]{32}$/i.test(id)) ??
+    DEFAULT_SPOTIFY_CLIENT_ID
+  );
+};
 let authVersion = 0;
 export const getAuthVersion = () => authVersion;
 export const setClientId = (id: string) => {

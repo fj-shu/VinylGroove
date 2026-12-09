@@ -1,0 +1,82 @@
+{
+  "backend": "mocked Spotify API and SDK",
+  "email": "mailto link inspected; no email sent",
+  "checks": [
+    {
+      "name": "An album HTTP 403 opens the access request dialog",
+      "passed": true
+    },
+    {
+      "name": "All popup copy is English and explains Premium, invitation and manual processing",
+      "passed": true
+    },
+    {
+      "name": "The email link targets the developer with the approved subject and no name field",
+      "passed": true
+    },
+    {
+      "name": "Email content contains no token, album or device identifiers",
+      "passed": true
+    },
+    {
+      "name": "Popup uses the existing card background and primary button theme",
+      "passed": true
+    },
+    {
+      "name": "The 390px popup fits the viewport with touch-size actions",
+      "passed": true
+    },
+    {
+      "name": "The 320px popup fits the viewport with touch-size actions",
+      "passed": true
+    },
+    {
+      "name": "Keyboard focus stays inside the open dialog",
+      "passed": true
+    },
+    {
+      "name": "Escape closes the popup and preserves the query, result and browser route",
+      "passed": true
+    },
+    {
+      "name": "Closing restores keyboard focus to the album search",
+      "passed": true
+    },
+    {
+      "name": "Close dismisses the popup and an explicit retry can show it again",
+      "passed": true
+    },
+    {
+      "name": "HTTP 401 does not open an access request",
+      "passed": true
+    },
+    {
+      "name": "HTTP 404 does not open an access request",
+      "passed": true
+    },
+    {
+      "name": "HTTP 429 does not open an access request",
+      "passed": true
+    },
+    {
+      "name": "A forbidden album search also offers an access request",
+      "passed": true
+    },
+    {
+      "name": "A later successful attempt still opens the exact edition in Play",
+      "passed": true
+    },
+    {
+      "name": "Restoring a saved edition in Play shows the same dialog for HTTP 403",
+      "passed": true
+    },
+    {
+      "name": "Closing keeps the selected record, login and SDK session",
+      "passed": true
+    },
+    {
+      "name": "Playback works after access is restored without reconnecting",
+      "passed": true
+    }
+  ]
+}

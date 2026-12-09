@@ -1,0 +1,53 @@
+{
+  "backend": "mocked Spotify API and SDK",
+  "checks": [
+    {
+      "name": "The access guide has three steps in order",
+      "passed": true
+    },
+    {
+      "name": "Only Gmail and Outlook are offered, with no native mail link",
+      "passed": true
+    },
+    {
+      "name": "Copy request remains available",
+      "passed": true
+    },
+    {
+      "name": "The three-step dialog fits 1440px without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Email developer remains reachable at 1440px",
+      "passed": true
+    },
+    {
+      "name": "Copy request remains reachable at 1440px",
+      "passed": true
+    },
+    {
+      "name": "The three-step dialog fits 390px without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Email developer remains reachable at 390px",
+      "passed": true
+    },
+    {
+      "name": "Copy request remains reachable at 390px",
+      "passed": true
+    },
+    {
+      "name": "The three-step dialog fits 320px without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Email developer remains reachable at 320px",
+      "passed": true
+    },
+    {
+      "name": "Copy request remains reachable at 320px",
+      "passed": true
+    }
+  ]
+}

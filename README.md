@@ -26,7 +26,9 @@ Maps use Natural Earth boundaries and city coordinates, with detailed national c
 
 ## Spotify turntable
 
-Connect Spotify on `/spotify`, search for an album, and select it to play it on the vinyl deck. Drag the tonearm to choose a track and playback position, or lift it off the record to pause. The sleeve flips to show the complete track list.
+Connect Spotify on `/spotify`, search for an album, and select an edition to open it in `/play` with Spotify selected. All playback uses the Play page: drop the needle to start, drag the tonearm to choose a track and playback position, or lift it to pause. The sleeve flips to show the complete track list. Returning to Spotify restores the search input, results and pagination in the same browser tab; recommendations remain below the results.
+
+Selecting a search result caches that exact edition locally without adding it to Collection. Use **Collect** beside **Next** on the Play page to save it to a box. The Spotify search page does not create an SDK playback device.
 
 DragonGroove records also offer Spotify directly on `/play`: authorize, choose the matching Spotify edition once, and the link is remembered in this browser. Managed albums can also use an administrator-confirmed shared Spotify mapping from `/admin/albums`. Subsequent visits wait for a needle drop instead of auto-playing. The separately labeled simulated-audio option remains available. Setup, tester allowlisting, and validation steps are in [Spotify small-group testing](docs/spotify-testing.md).
 
@@ -34,7 +36,7 @@ Albums are split into virtual A/B sides in album order, balanced by duration; th
 
 Before starting playback, VinylGroove confirms that its browser device is active in Spotify, transferring playback and waiting for confirmation when needed. Temporary device-registration failures have bounded retries; an expired device offers a turntable reconnect without requiring a new login.
 
-The Spotify player uses the same deck and sleeve components as `/play`, with actual SDK playback timing. It requires a configured Spotify app and an account eligible for Web Playback SDK playback. Automated tests use a mocked SDK and do not verify a live Spotify account.
+Spotify playback on `/play` uses actual SDK playback timing. It requires a configured Spotify app and an account eligible for Web Playback SDK playback. Automated tests use a mocked SDK and do not verify a live Spotify account.
 
 ## Build with Lovable
 

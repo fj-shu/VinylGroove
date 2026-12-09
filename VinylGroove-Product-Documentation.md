@@ -42,12 +42,47 @@
 - A/B 面翻面。
 - 封套展示正面封面，可翻转查看背面曲目表。
 
+#### Spotify 专辑的虚拟 A/B 分面
+
+以下说明于 **2026-12-10（日本时间）** 核对当前实现。核心规则是：**保持专辑曲序，按播放时长尽量平衡两面，只在完整歌曲之间划分。** 这是 App 的虚拟分面，不表示某个实体黑胶版本的原始面序，也不会切割歌曲音频。
+
+**分面步骤：**
+
+1. `getSpotifyAlbum()` 读取该 Spotify 专辑的完整曲目列表，包括后续分页；排除 `is_playable === false` 或 `duration_ms <= 0` 的曲目。
+2. 按 Spotify 返回的顺序，累加可播放歌曲的 `duration_ms`，得到总时长 `T`，以 `T / 2` 作为 A 面的理想时长。
+3. `splitAlbumSides()` 遍历第 1 首之后至倒数第 1 首之后的所有分界，比较 `abs(A面累计时长 - T / 2)`，选择差值最小的位置。
+4. 分界前的连续曲目放入 A 面，其余连续曲目放入 B 面。不会重排歌曲，也不会为了平均时长截断歌曲。
+5. 两个分界同样接近理想时长时，保留较早的分界；当前代码只在差值严格变小时更新结果。
+
+**示意：** 五首歌依次为 7、4、3、3、3 分钟，总长 20 分钟，理想每面 10 分钟。候选 A 面时长为 7、11、14、17 分钟，其中 11 分钟最接近 10 分钟，因此分为：
+
+| 分面 | 曲目 | 总时长 |
+| :--- | :--- | :--- |
+| A 面 | 第 1～2 首 | 11 分钟 |
+| B 面 | 第 3～5 首 | 9 分钟 |
+
+**边界情况与限制：**
+
+- 只有一首可播放歌曲时，全部放在 A 面，B 面为空，翻面按钮不可用。分面函数对空列表返回空 A/B 面；实际载入流程会拒绝没有可播放曲目的专辑。
+- 至少两首歌时，A/B 两面都至少有一首歌；歌曲数量不要求相同，也不保证时长完全相等。
+- 分面基于当前账号可播放的歌曲。地区不可播曲目被排除后，分界可能与另一账号看到的结果不同。
+- 当前不读取实体黑胶的面序，也不按 `disc_number` 分碟。多碟、Deluxe 或 Expanded 专辑中的全部可播放曲目仍合并划成 A/B 两面，尚不支持 A/B/C/D 等多面结构。
+- 没有模拟实体黑胶每面可容纳的最大分钟数；很长的专辑仍只分成两面。
+
+**播放与翻面：**
+
+- 播放队列只提交当前面从选中歌曲开始的剩余曲目，关闭随机播放和循环播放，保持曲序。
+- 当前面播放结束，或检测到 Spotify 自动播放了该面队列以外的歌曲时，播放器会暂停，不自动跨面播放。
+- 点击翻面会先暂停、切换 A/B 面并将唱臂复位；用户需要再次落针开始播放。拖动唱臂的位置按当前面的累计时长换算为具体歌曲及歌内进度。
+
+实现位置：[`spotify-record.ts`](src/lib/spotify-record.ts) 中的 `getSpotifyAlbum()`、`splitAlbumSides()`、`trackAtPosition()`，以及 [`SpotifyRecordPlayer.tsx`](src/components/SpotifyRecordPlayer.tsx) 的播放队列、面末暂停与翻面处理。已有回归用例位于 [`spotify-record.test.ts`](src/test/spotify-record.test.ts) 和 [`spotify-player.test.tsx`](src/test/spotify-player.test.tsx)。
+
 ### 3. 我的收藏（Collection）
 - 创建、重命名、删除唱片箱；箱面显示第一张唱片封面。
 - 在店里看到喜欢的唱片可直接放入指定箱子，并可一键放上唱机。
 
 ### 4. 外部音乐源
-- **Spotify（`/spotify`）**：已连接成功；可搜索专辑（每次最多 10 条）并在唱机上播放，播放器名称 “VinylGroove Turntable”。
+- **Spotify（`/spotify`）**：连接、搜索专辑（每次最多 10 条），并展示来自 Collection 的最多 5 张推荐封面。选择具体版本后进入 Play 播放，播放器名称 “VinylGroove Turntable”。
   - 注意：需 Spotify Premium；登录需在独立浏览器标签打开；本地运行需使用 `http://127.0.0.1:端口/spotify` 作为回调地址（Spotify 已禁止 localhost）。
 - **Discogs**：已安全连接并验证可读取真实唱片数据。
 
@@ -61,7 +96,7 @@
 /play                 唱机播放
 /explore              地图探索
 /explore/store/:id    唱片店内部（流派分箱）
-/spotify              Spotify 连接与播放
+/spotify              Spotify 连接、搜索与推荐
 ```
 
 ---
@@ -75,6 +110,7 @@
 5. 升级真实地图（大洲/国家/城市），建成东京 DragonGroove 示范店。
 6. 接入 Discogs 并验证读取成功。
 7. **2026-12-08：完成 Spotify 跨页共享播放会话改造，作为播放稳定性的关键开发里程碑。** 详细记录如下。
+8. **2026-12-09：统一播放入口。** Spotify 页面负责连接、搜索与推荐，所有 Spotify 唱机播放集中到 Play。
 
 ### 关键里程碑：Spotify 跨页播放设备失效修复（2026-12-08，日本时间）
 
@@ -123,6 +159,34 @@
 复验路径：在同一标签中刷新应用 → Play 选择 Spotify 并播放原曲 → 切到 Spotify 搜索其他专辑并播放 → 返回 Play 再播放；检查是否有声音、是否出现 404，以及切换时是否停止上一段音频。随后再验证断线恢复和长时间播放。
 
 ---
+
+### 播放入口统一（2026-12-09，日本时间）
+
+- `/spotify` 不创建 SDK 播放器。选择搜索结果后，保存该版本的公开专辑资料，进入 `/play?record=spotify.<albumId>&source=spotify`；不按标题重新匹配版本。
+- Play 使用原有唱机、设备恢复、A/B 面、选曲、封套翻转和 Collect。进入页面后按 **Drop needle** 开始播放；模拟音源仍保留，并继续作为普通唱片的默认音源。
+- 选择专辑仅缓存资料，不自动加入 Collection；按 **Next** 右侧的 **Collect** 后才加入唱片箱。
+- 当前标签的搜索词、结果与翻页位置保存在 sessionStorage；从 Play 返回 Spotify 时直接恢复。专辑资料缓存仍保存在 localStorage，刷新 Play 后可恢复具体版本。
+- 共享播放会话保留：离开 Play 后暂停，30 秒内返回可复用原设备。Spotify 搜索页面本身不接管设备。
+
+本次全量测试 **274 项通过**；浏览器操作检查 **26 项通过**，覆盖搜索跳转、刷新恢复、返回搜索、设备复用、选曲/拖动唱臂、封套翻转、收藏、音源切换及 320/390px 版面。验收报告见 [`spotify-unified-playback-acceptance.json`](.codex-previews/spotify-unified-playback-acceptance.json)。Spotify 检查使用模拟 API 与 SDK，模拟音源检查使用真实 Web Audio 输出。真实 Spotify 账号声音及长时间稳定性仍需复验，步骤见 [`docs/spotify-testing.md`](docs/spotify-testing.md)。
+
+### Spotify 连接前的 Premium 选择
+
+- 移除连接卡中的 **Premium Account Needed** 文案；点击 **Connect Spotify** 后，显示英文 **Do you have Spotify Premium?** 对话框。
+- **Yes, connect Spotify** 继续原有授权流程，保留当前唱片和回跳地址；**No, try simulated audio** 在 Play 中切换同一唱片的模拟音源，独立 Spotify 页面则沿用 Explore 试用入口。
+- 关闭对话框不会开始授权，并恢复连接按钮的键盘焦点。客户端 ID 校验、环境检查、重复提交保护和失败重试保留。该选择不代替 Spotify 对实际账号资格的校验。
+
+本次全量测试 **292 项通过**；专用浏览器检查 **13 项通过**，覆盖 Yes/No 分支、关闭恢复、320/390px 版面、原唱片与授权回跳地址的保留。模拟音源验证了真实 Web Audio 输出；Spotify 授权导航使用拦截验证参数，未登录真实账号。验收报告见 [`spotify-premium-question-acceptance.json`](.codex-previews/spotify-premium-question-acceptance.json)。
+
+### Spotify 访客播放权限申请
+
+- 专辑载入或专辑搜索返回 HTTP 403 时，弹出与网站风格一致的英文 **Request Spotify access** 提示，以标题、三步说明和独立联系卡分层展示 Premium、访客准入和确认流程。
+- **Email developer** 仅展开 **Gmail**、**Outlook** 网页版选项，移除 **Use mail app**；网页寄信不依赖默认桌面邮件程序，未登录时需先登录相应邮箱。预填收件人 `fj.shu@outlook.com`、主题 **VinylGroove Spotify Access Request**，正文只要求填写 Spotify 绑定 Email，不要求姓名；不会自动发送邮件或自动加入白名单。
+- 第一步文案为 **Send your Spotify Email to the Developer.**；第三步为 **Refresh this Page after receiving confirmation.**，提示收到确认后刷新页面。
+- **Copy request** 复制收件人、主题和正文，并显示反馈。剪贴板不可用或被拒绝时，显示已选中的文本框供手动复制。
+- **Close** 保留当前唱片、搜索结果和 Spotify 登录。HTTP 401/404/429 等错误继续使用原有处理；已取消的旧请求不会弹出申请提示。
+
+本次全量测试 **289 项通过**；新版弹窗浏览器检查 **32 项通过**，覆盖分步排版、320/390px 版面、寄信选项、草稿参数、复制反馈、手动复制回退和关闭后的状态保留。实际点击 Gmail、Outlook 链接，确认可打开对应的网页登录流程；未登录账号或发送邮件。Spotify API、SDK 和剪贴板使用模拟，未访问系统剪贴板。验收报告见 [`spotify-email-options-acceptance.json`](.codex-previews/spotify-email-options-acceptance.json)。此前 HTTP 状态、保存版本及权限恢复重试的浏览器检查保留在 [`spotify-access-dialog-acceptance.json`](.codex-previews/spotify-access-dialog-acceptance.json)。
 
 ## 六、待办事项
 

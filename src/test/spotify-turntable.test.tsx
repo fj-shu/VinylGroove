@@ -1,6 +1,6 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SpotifyTurntable } from "@/components/SpotifyTurntable";
+import { SpotifyBrowse, SpotifyTurntable } from "@/components/SpotifyTurntable";
 import { getRecord } from "@/lib/records";
 import { getSpotifyAlbum, type SpotifyAlbum } from "@/lib/spotify-record";
 import { linkSpotifyAlbum, linkedSpotifyAlbum } from "@/lib/spotify-catalog";
@@ -8,8 +8,18 @@ import * as sp from "@/lib/spotify";
 import { resetSpotifySession } from "@/lib/spotify-session";
 import type { SpotifyActivationFailure } from "@/lib/spotify-playback";
 import { stubBrowserStorage } from "./browser-storage";
+import { savedSpotifyCollectionRecord } from "@/lib/spotify-collection";
+import { useCollection } from "@/lib/collection";
+import { useCatalogRecords } from "@/lib/catalog-client";
 
-vi.mock("@/lib/spotify", () => ({
+const { navigate } = vi.hoisted(() => ({ navigate: vi.fn(async () => {}) }));
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+
+vi.mock("@/lib/collection", () => ({ useCollection: vi.fn() }));
+vi.mock("@/lib/catalog-client", () => ({ useCatalogRecords: vi.fn() }));
+
+vi.mock("@/lib/spotify", async (importOriginal) => ({
+  SpotifyApiError: (await importOriginal<typeof import("@/lib/spotify")>()).SpotifyApiError,
   getClientId: vi.fn(() => "a".repeat(32)),
   getAuthVersion: vi.fn(() => 0),
   redirectUri: () => "http://127.0.0.1:5173/spotify",
@@ -23,7 +33,10 @@ vi.mock("@/lib/spotify", () => ({
   spotifyEnvironmentIssue: vi.fn(),
   localSpotifyUrl: vi.fn(),
 }));
-vi.mock("@/lib/spotify-record", () => ({ getSpotifyAlbum: vi.fn() }));
+vi.mock("@/lib/spotify-record", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/spotify-record")>()),
+  getSpotifyAlbum: vi.fn(),
+}));
 vi.mock("@/components/SpotifyRecordPlayer", () => ({
   SpotifyRecordPlayer: ({
     album,
@@ -86,6 +99,10 @@ const emit = (event: string, value: unknown) => {
 beforeEach(() => {
   vi.clearAllMocks();
   stubBrowserStorage();
+  vi.mocked(useCollection).mockReturnValue({ boxes: [], ready: true });
+  vi.mocked(useCatalogRecords).mockReturnValue({ records: new Map() } as ReturnType<
+    typeof useCatalogRecords
+  >);
   vi.mocked(sp.getClientId).mockReturnValue("a".repeat(32));
   vi.mocked(sp.spotifyEnvironmentIssue).mockReturnValue(null);
   vi.mocked(sp.localSpotifyUrl).mockReturnValue("http://127.0.0.1:5173/spotify");
@@ -127,6 +144,203 @@ afterEach(() => {
 });
 
 describe("Catalog Spotify playback", () => {
+  it("offers an English access request for a forbidden album, preserving the selection for retry", async () => {
+    vi.mocked(getSpotifyAlbum).mockRejectedValueOnce(
+      new sp.SpotifyApiError(403, `Spotify GET /albums/${id} failed (HTTP 403).`),
+    );
+    render(<SpotifyBrowse />);
+    await screen.findByText("Connected");
+    fireEvent.change(screen.getByRole("textbox", { name: /Search albums/ }), {
+      target: { value: "Frank Ocean Blonde" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Play album/ }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Request Spotify access" });
+    expect(dialog).toHaveAccessibleDescription(
+      "Due to Spotify SDK limitation, you need to be invited to use this app.",
+    );
+    expect(dialog).toHaveTextContent("We'll email you when access is ready.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Email developer" }));
+    const options = within(dialog).getByRole("region", { name: "Choose email app" });
+    for (const [provider, host, subjectKey] of [
+      ["Gmail", "mail.google.com", "su"],
+      ["Outlook", "outlook.live.com", "subject"],
+    ]) {
+      const link = within(options).getByRole("link", { name: provider! });
+      const destination = new URL(link.getAttribute("href")!);
+      expect(destination.protocol).toBe("https:");
+      expect(destination.hostname).toBe(host);
+      expect(destination.searchParams.get("to")).toBe("fj.shu@outlook.com");
+      if (provider === "Outlook")
+        expect(destination.searchParams.get("prompt")).toBe("select_account");
+      expect(destination.searchParams.get(subjectKey!)).toBe("VinylGroove Spotify Access Request");
+      expect(destination.searchParams.get("body")).toContain("Spotify account email:");
+      expect(destination.searchParams.get("body")).not.toMatch(/name\s*:/i);
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link.getAttribute("rel")).toContain("noopener");
+    }
+    const gmail = new URL(
+      within(options).getByRole("link", { name: "Gmail" }).getAttribute("href")!,
+    );
+    expect(gmail.searchParams.get("body")).toBe(
+      "Hi,\r\n\r\nI'd like to request Spotify playback access for VinylGroove.\r\n\r\nSpotify account email: [Enter the email linked to your Spotify account]\r\n\r\nThank you!",
+    );
+    expect(navigate).not.toHaveBeenCalled();
+    expect(localStorage.getItem("vinylgroove.spotify.collection.v1")).toBeNull();
+    fireEvent.click(within(dialog).getAllByRole("button", { name: "Close" })[0]!);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: /Search albums/ })).toHaveFocus(),
+    );
+    expect(screen.getByRole("textbox", { name: /Search albums/ })).toHaveValue(
+      "Frank Ocean Blonde",
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Play album/ }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledOnce());
+    expect(constructPlayer).not.toHaveBeenCalled();
+    expect(sp.logout).not.toHaveBeenCalled();
+  });
+
+  it("offers access when restoring a saved edition is forbidden, keeping its link and device", async () => {
+    linkSpotifyAlbum(record.id, id);
+    vi.mocked(getSpotifyAlbum).mockRejectedValue(
+      new sp.SpotifyApiError(403, "Album access forbidden."),
+    );
+    render(<SpotifyTurntable record={record} />);
+    const dialog = await screen.findByRole("dialog", { name: "Request Spotify access" });
+    fireEvent.click(within(dialog).getAllByRole("button", { name: "Close" })[0]!);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(linkedSpotifyAlbum(record.id)).toBe(id);
+    expect(screen.getByRole("button", { name: "Retry loading" })).toBeEnabled();
+    expect(constructPlayer).toHaveBeenCalledOnce();
+    expect(player.disconnect).not.toHaveBeenCalled();
+  });
+
+  it("offers access when automatic album search is forbidden", async () => {
+    vi.mocked(sp.api).mockRejectedValue(new sp.SpotifyApiError(403, "Catalog access forbidden."));
+    render(<SpotifyTurntable record={record} />);
+    await screen.findByRole("dialog", { name: "Request Spotify access" });
+    expect(linkedSpotifyAlbum(record.id)).toBeNull();
+    expect(sp.logout).not.toHaveBeenCalled();
+  });
+
+  it.each(["Blonde", `https://open.spotify.com/album/${id}`])(
+    "offers access when searching %s is forbidden",
+    async (query) => {
+      const error = new sp.SpotifyApiError(403, "Catalog access forbidden.");
+      vi.mocked(sp.api).mockRejectedValue(error);
+      vi.mocked(getSpotifyAlbum).mockRejectedValue(error);
+      render(<SpotifyBrowse />);
+      await screen.findByText("Connected");
+      fireEvent.change(screen.getByRole("textbox", { name: /Search albums/ }), {
+        target: { value: query },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Search" }));
+      await screen.findByRole("dialog", { name: "Request Spotify access" });
+      expect(constructPlayer).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([401, 404, 429, 500])("keeps HTTP %i separate from access requests", async (status) => {
+    vi.mocked(getSpotifyAlbum).mockRejectedValue(
+      new sp.SpotifyApiError(status, `Album request failed (${status}).`),
+    );
+    linkSpotifyAlbum(record.id, id);
+    render(<SpotifyTurntable record={record} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(`Album request failed (${status}).`);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("does not open an access request for a canceled album response", async () => {
+    let rejectAlbum!: (reason: unknown) => void;
+    vi.mocked(getSpotifyAlbum).mockImplementationOnce(
+      () => new Promise((_, reject) => (rejectAlbum = reject)),
+    );
+    linkSpotifyAlbum(record.id, id);
+    const view = render(<SpotifyTurntable record={record} />);
+    await waitFor(() => expect(getSpotifyAlbum).toHaveBeenCalledOnce());
+    view.rerender(<SpotifyTurntable record={getRecord("dragongroove.monica")} />);
+    await screen.findByRole("button", { name: /Use this edition/ });
+    await act(async () => rejectAlbum(new sp.SpotifyApiError(403, "Canceled album forbidden.")));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("browses and opens the exact Spotify edition in Play without creating a device or auto-collecting", async () => {
+    render(<SpotifyBrowse />);
+    await screen.findByText("Connected");
+    fireEvent.change(screen.getByRole("textbox", { name: /Search albums/ }), {
+      target: { value: "Blonde" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Play album/ }));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({
+        to: "/play",
+        search: { record: `spotify.${id}`, source: "spotify" },
+      }),
+    );
+    expect(savedSpotifyCollectionRecord(`spotify.${id}`)?.catalog?.spotifyAlbumId).toBe(id);
+    expect(localStorage.getItem("wax-universe-collection")).toBeNull();
+    expect(constructPlayer).not.toHaveBeenCalled();
+    expect(sp.loadSdk).not.toHaveBeenCalled();
+    expect(player.activateElement).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("Loaded Spotify album")).not.toBeInTheDocument();
+  });
+
+  it("restores the browser search input, results and pagination when returning from Play", async () => {
+    vi.mocked(sp.api).mockResolvedValue({
+      albums: { items: [selected], next: "https://api.spotify.com/v1/search?offset=10" },
+    });
+    const view = render(<SpotifyBrowse />);
+    await screen.findByText("Connected");
+    fireEvent.change(screen.getByRole("textbox", { name: /Search albums/ }), {
+      target: { value: "Frank Ocean" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    await screen.findByRole("button", { name: /Play album/ });
+    view.unmount();
+    render(<SpotifyBrowse />);
+    await screen.findByText("Connected");
+    expect(screen.getByRole("textbox", { name: /Search albums/ })).toHaveValue("Frank Ocean");
+    expect(screen.getByRole("button", { name: /Play album/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "More results" })).toBeInTheDocument();
+    expect(sp.api).toHaveBeenCalledTimes(1);
+    expect(constructPlayer).not.toHaveBeenCalled();
+  });
+  it("places recommendations after results and pagination, and searches the chosen cover without selecting a version", async () => {
+    vi.mocked(useCollection).mockReturnValue({
+      boxes: [{ id: "box", name: "Collection", recordIds: [record.id] }],
+      ready: true,
+    });
+    vi.mocked(useCatalogRecords).mockReturnValue({
+      records: new Map([[record.id, record]]),
+    } as ReturnType<typeof useCatalogRecords>);
+    vi.mocked(sp.api).mockResolvedValue({
+      albums: { items: [selected], next: "https://api.spotify.com/v1/search?offset=10" },
+    });
+    render(<SpotifyBrowse />);
+    await screen.findByText("Connected");
+    fireEvent.click(await screen.findByRole("button", { name: "Search Blonde by Frank Ocean" }));
+    expect(screen.getByRole("textbox", { name: /Search albums/ })).toHaveValue(
+      "Frank Ocean Blonde",
+    );
+    await screen.findByRole("button", { name: /Play album/ });
+    const recommendations = screen.getByRole("region", { name: "Recommended" });
+    const results = screen.getByRole("region", { name: "Spotify album search results" });
+    expect(
+      results.compareDocumentPosition(recommendations) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: "More results" })
+        .compareDocumentPosition(recommendations) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(getSpotifyAlbum).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("Loaded Spotify album")).not.toBeInTheDocument();
+    expect(player.pause).not.toHaveBeenCalled();
+  });
   it("automatically searches the selected record without choosing an edition", async () => {
     render(<SpotifyTurntable record={record} />);
     expect(await screen.findByRole("button", { name: /Use this edition/ })).toBeEnabled();
@@ -146,14 +360,20 @@ describe("Catalog Spotify playback", () => {
     playView.unmount();
     expect(player.pause).toHaveBeenCalledTimes(1);
 
-    const spotifyView = render(<SpotifyTurntable />);
+    const spotifyView = render(<SpotifyBrowse />);
     await screen.findByText("Connected");
     fireEvent.change(screen.getByRole("textbox", { name: /Search albums/ }), {
       target: { value: "Blonde" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     fireEvent.click(await screen.findByRole("button", { name: /Play album/ }));
-    expect(await screen.findByLabelText("Loaded Spotify album")).toHaveTextContent("started");
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({
+        to: "/play",
+        search: { record: `spotify.${id}`, source: "spotify" },
+      }),
+    );
+    expect(screen.queryByLabelText("Loaded Spotify album")).not.toBeInTheDocument();
     spotifyView.unmount();
 
     render(<SpotifyTurntable record={record} />);
@@ -172,13 +392,13 @@ describe("Catalog Spotify playback", () => {
       emit("ready", { device_id: `browser-${++registrations}` });
       return true;
     });
-    render(<SpotifyTurntable />);
+    render(<SpotifyTurntable record={record} />);
     await screen.findByText("Connected");
     fireEvent.change(screen.getByRole("textbox", { name: /Search albums/ }), {
       target: { value: "Blonde" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    fireEvent.click(await screen.findByRole("button", { name: /Play album/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Use this edition/ }));
     expect(await screen.findByLabelText("Loaded Spotify album")).toHaveTextContent("started");
     fireEvent.click(screen.getByRole("button", { name: "Simulate missing device" }));
     await screen.findByText("Spotify device refreshed. Drop the needle to play.");
@@ -256,7 +476,9 @@ describe("Catalog Spotify playback", () => {
     await waitFor(() =>
       expect(screen.queryByLabelText("Loaded Spotify album")).not.toBeInTheDocument(),
     );
-    expect(screen.getByRole("heading", { name: "Find this record on Spotify" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Find this record on Spotify" }),
+    ).toBeInTheDocument();
     expect(player.pause).toHaveBeenCalledTimes(1);
     expect(player.connect).toHaveBeenCalledTimes(1);
   });
@@ -340,7 +562,7 @@ describe("Catalog Spotify playback", () => {
   });
   it("disconnects an expired SDK session even if its pause acknowledgement never arrives", async () => {
     player.pause.mockImplementation(() => new Promise(() => {}));
-    const view = render(<SpotifyTurntable />);
+    const view = render(<SpotifyTurntable record={record} />);
     await screen.findByText("Connected");
     vi.useFakeTimers();
     view.unmount();
@@ -375,8 +597,53 @@ describe("Catalog Spotify playback", () => {
     vi.mocked(sp.getToken).mockResolvedValue(null);
     render(<SpotifyTurntable record={record} />);
     fireEvent.click(await screen.findByRole("button", { name: "Connect Spotify" }));
+    expect(sp.login).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, connect Spotify" }));
     expect(sp.login).toHaveBeenCalledWith("/play?record=dragongroove.blonde&source=spotify");
     expect(sp.loadSdk).not.toHaveBeenCalled();
+  });
+
+  it("asks about Premium before login and lets the user dismiss the question", async () => {
+    vi.mocked(sp.getToken).mockResolvedValue(null);
+    render(<SpotifyBrowse />);
+    const connect = await screen.findByRole("button", { name: "Connect Spotify" });
+    expect(screen.queryByText("Premium Account Needed")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(connect);
+    const dialog = screen.getByRole("dialog", { name: "Do you have Spotify Premium?" });
+    expect(within(dialog).getByRole("button", { name: "Yes, connect Spotify" })).toBeEnabled();
+    expect(within(dialog).getByRole("link", { name: "No, try simulated audio" })).toBeVisible();
+    expect(sp.login).not.toHaveBeenCalled();
+    expect(sp.setClientId).not.toHaveBeenCalled();
+    expect(sp.loadSdk).not.toHaveBeenCalled();
+    fireEvent.keyDown(dialog, { key: "Escape", code: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(connect).toHaveFocus());
+    expect(sp.login).not.toHaveBeenCalled();
+  });
+
+  it("offers simulated audio for the same record when the user does not have Premium", async () => {
+    vi.mocked(sp.getToken).mockResolvedValue(null);
+    render(<SpotifyTurntable record={record} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Connect Spotify" }));
+    expect(screen.getByRole("link", { name: "No, try simulated audio" })).toHaveAttribute(
+      "href",
+      "/play?record=dragongroove.blonde&source=demo",
+    );
+    expect(sp.login).not.toHaveBeenCalled();
+    expect(sp.setClientId).not.toHaveBeenCalled();
+    expect(sp.loadSdk).not.toHaveBeenCalled();
+  });
+
+  it("offers the existing Explore simulation entry from standalone Spotify", async () => {
+    vi.mocked(sp.getToken).mockResolvedValue(null);
+    render(<SpotifyBrowse />);
+    fireEvent.click(await screen.findByRole("button", { name: "Connect Spotify" }));
+    expect(screen.getByRole("link", { name: "No, try simulated audio" })).toHaveAttribute(
+      "href",
+      "/explore",
+    );
+    expect(sp.login).not.toHaveBeenCalled();
   });
 
   it("keeps app settings collapsed when configured and offers simulation for the same record", async () => {
@@ -393,7 +660,7 @@ describe("Catalog Spotify playback", () => {
   it("opens manual setup on request, validates the ID and keeps settings open while editing", async () => {
     vi.mocked(sp.getToken).mockResolvedValue(null);
     vi.mocked(sp.getClientId).mockReturnValue("");
-    render(<SpotifyTurntable />);
+    render(<SpotifyBrowse />);
     const connect = await screen.findByRole("button", { name: "Connect Spotify" });
     expect(connect).toBeDisabled();
     const setup = screen.getByText("Set up Spotify");
@@ -406,11 +673,13 @@ describe("Catalog Spotify playback", () => {
     fireEvent.click(connect);
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveFocus();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(sp.login).not.toHaveBeenCalled();
     expect(sp.setClientId).not.toHaveBeenCalled();
     fireEvent.change(input, { target: { value: "b".repeat(32) } });
     expect(settings).toHaveAttribute("open");
     fireEvent.click(connect);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, connect Spotify" }));
     expect(sp.setClientId).toHaveBeenCalledWith("b".repeat(32));
     expect(sp.login).toHaveBeenCalledWith("/spotify");
   });
@@ -424,15 +693,17 @@ describe("Catalog Spotify playback", () => {
           rejectLogin = reject;
         }),
     );
-    render(<SpotifyTurntable />);
+    render(<SpotifyBrowse />);
     const connect = await screen.findByRole("button", { name: "Connect Spotify" });
     fireEvent.click(connect);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, connect Spotify" }));
     expect(screen.getByRole("button", { name: "Connecting…" })).toBeDisabled();
     fireEvent.submit(connect.closest("form")!);
     expect(sp.login).toHaveBeenCalledTimes(1);
     await act(async () => rejectLogin(new Error("Check your network and try again.")));
     expect(screen.getByRole("alert")).toHaveTextContent("Check your network");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, connect Spotify" }));
     expect(sp.login).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -440,7 +711,7 @@ describe("Catalog Spotify playback", () => {
   it("handles an unavailable clipboard without starting a login", async () => {
     vi.mocked(sp.getToken).mockResolvedValue(null);
     vi.mocked(sp.getClientId).mockReturnValue("");
-    render(<SpotifyTurntable />);
+    render(<SpotifyBrowse />);
     await screen.findByRole("button", { name: "Connect Spotify" });
     fireEvent.click(screen.getByText("Set up Spotify"));
     fireEvent.click(screen.getByText("App owner setup"));
