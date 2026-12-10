@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { ExplorationMap } from "@/lib/exploration-map";
 
 type Destination = { id: string; name: string; detail: string };
@@ -9,16 +9,17 @@ type Props = {
   destinations: Destination[];
   selected?: string | undefined;
   onPick: (id: string) => void;
+  children?: ReactNode;
 };
 
-export function RegionalMap({ map, name, level, destinations, selected, onPick }: Props) {
+export function RegionalMap({ map, name, level, destinations, selected, onPick, children }: Props) {
   const id = useId().replace(/:/g, "");
   const [hovered, setHovered] = useState<string | null>(null);
   const active = hovered ?? selected;
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_230px]">
-      <div className="min-w-0 overflow-hidden rounded-lg border bg-sea">
+    <div className="atlas-layout">
+      <div className="atlas-map">
         <svg
           viewBox="0 0 1000 600"
           className="block w-full"
@@ -161,7 +162,7 @@ export function RegionalMap({ map, name, level, destinations, selected, onPick }
             );
           })}
         </svg>
-        <div className="flex items-center gap-2 border-t px-4 py-3 text-xs text-muted-foreground">
+        <div className="atlas-map-caption">
           <span className="h-2 w-2 shrink-0 rounded-full bg-copper" />
           {level === "country"
             ? "Highlighted countries have record shops to explore."
@@ -169,13 +170,11 @@ export function RegionalMap({ map, name, level, destinations, selected, onPick }
         </div>
       </div>
       <div
-        className="min-w-0"
+        className="atlas-sidebar"
         aria-label={`${level === "country" ? "Countries" : "Cities"} in ${name}`}
       >
-        <p className="mb-3 font-display text-xs uppercase tracking-widest text-primary">
-          {level === "country" ? "Choose a country" : "Choose a city"}
-        </p>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+        <h2>{level === "country" ? "Choose a country" : "Choose a city"}</h2>
+        <div className="atlas-destinations" data-level={level}>
           {destinations.map((destination) => (
             <button
               key={destination.id}
@@ -185,20 +184,14 @@ export function RegionalMap({ map, name, level, destinations, selected, onPick }
               onFocus={() => setHovered(destination.id)}
               onBlur={() => setHovered(null)}
               aria-pressed={selected === destination.id}
-              className={`flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary ${active === destination.id ? "border-primary bg-primary/10" : "bg-card hover:border-primary"}`}
+              className="atlas-destination"
             >
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">{destination.name}</span>
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  {destination.detail}
-                </span>
-              </span>
-              <span className="text-primary" aria-hidden="true">
-                →
-              </span>
+              <strong>{destination.name}</strong>
+              <small>{destination.detail}</small>
             </button>
           ))}
         </div>
+        {children}
       </div>
     </div>
   );

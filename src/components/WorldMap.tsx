@@ -11,7 +11,7 @@ export function WorldMap({
   const id = useId().replace(/:/g, "");
 
   return (
-    <div>
+    <div className="atlas-world">
       <svg
         viewBox="0 0 1000 520"
         className="block w-full rounded-lg border bg-sea"
@@ -96,17 +96,6 @@ export function WorldMap({
           );
         })}
       </svg>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:hidden" aria-label="Choose a continent">
-        {MAP_CONTINENTS.map((continent) => (
-          <button
-            key={continent.id}
-            onClick={() => onPick(continent.id)}
-            className="rounded border bg-card px-3 py-2 text-left font-display text-xs text-foreground transition hover:border-primary hover:text-accent focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            {names[continent.id]}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

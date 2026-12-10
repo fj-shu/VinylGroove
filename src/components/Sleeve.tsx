@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { Record } from "@/lib/records";
 import { fmt } from "@/lib/records";
 import { RecordCover } from "./RecordCover";
+import { RecordMetadata } from "./RecordMetadata";
 
 const FLIP_INTERVAL = 10000;
 
@@ -16,12 +17,54 @@ type SleeveDetails = Pick<Record, "title" | "artist" | "label"> & {
 
 export function Sleeve({ record }: { record: Record }) {
   return (
-    <RecordSleeve
-      key={record.id}
-      record={{ ...record, year: record.year || "—" }}
-      artwork={<RecordCover record={record} className="h-full w-full" />}
-      footer={`${record.label} · ${record.genre} · ${record.catalog ? "Virtual A/B sides" : "33⅓ RPM"}`}
-    />
+    <aside className="play-sleeve">
+      <RecordSleeve
+        key={record.id}
+        record={{ ...record, year: record.year || "—" }}
+        artwork={<RecordCover record={record} className="h-full w-full" />}
+        footer={`${record.label} · ${record.genre} · ${record.catalog ? "Virtual A/B sides" : "33⅓ RPM"}`}
+      />
+      <SleeveMetadata
+        edition={
+          record.catalog ? (
+            <RecordMetadata record={record} section="edition" className="space-y-2" />
+          ) : (
+            `${record.year || "—"} · 33⅓ RPM`
+          )
+        }
+        label={record.label}
+      >
+        <RecordMetadata record={record} section="sources" className="space-y-2" />
+      </SleeveMetadata>
+    </aside>
+  );
+}
+
+export function SleeveMetadata({
+  edition,
+  label,
+  children,
+}: {
+  edition: ReactNode;
+  label: string;
+  children?: ReactNode;
+}) {
+  return (
+    <>
+      <dl className="sleeve-metadata">
+        <div>
+          <dt>Edition</dt>
+          <dd>{edition}</dd>
+        </div>
+        {label.trim() && (
+          <div>
+            <dt>Label</dt>
+            <dd>{label}</dd>
+          </div>
+        )}
+      </dl>
+      {children && <div className="sleeve-sources">{children}</div>}
+    </>
   );
 }
 
@@ -49,7 +92,7 @@ export function RecordSleeve({
   }, [flip]);
   return (
     <div className="flex flex-col items-center gap-4">
-      <div className="w-full max-w-[380px] [perspective:1400px]">
+      <div className="sleeve-object w-full max-w-[380px] [perspective:1400px]">
         <button
           onClick={flip}
           className="relative block aspect-square w-full preserve-3d transition-transform duration-700 motion-reduce:transition-none"

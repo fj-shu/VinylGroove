@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+import { Archive } from "lucide-react";
 import { collection, useCollection } from "@/lib/collection";
 import { useCatalogRecords } from "@/lib/catalog-client";
 import { RecordCover } from "@/components/RecordCover";
@@ -24,80 +25,119 @@ function CollectionPage() {
   const box = boxes.find((b) => b.id === open);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="record-page home-container collection-page">
+      <div className="page-heading">
         <div>
-          <p className="font-display text-xs uppercase tracking-widest text-primary">
-            Your collection
+          {box && <p className="page-eyebrow">Your collection</p>}
+          <h1 className="page-title">{box ? box.name : "Collection"}</h1>
+          <p className="page-description">
+            {box ? `${box.recordIds.length} records` : "Your boxes of records."}
           </p>
-          <h1 className="text-3xl font-bold">{box ? box.name : "Boxes"}</h1>
         </div>
         {box ? (
-          <button
-            onClick={() => setOpen(null)}
-            className="font-display text-sm text-muted-foreground hover:text-foreground"
-          >
+          <button onClick={() => setOpen(null)} className="collection-back">
             ← All boxes
           </button>
         ) : (
           <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
+            className="collection-create"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!name.trim()) return;
               collection.addBox(name.trim());
               setName("");
             }}
           >
             <input
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(event) => setName(event.target.value)}
+              aria-label="New box name"
               placeholder="New box name"
-              className="rounded border bg-background px-3 py-2 text-sm"
+              className="record-input"
+              required
             />
-            <button className="rounded bg-primary px-4 font-display text-sm text-primary-foreground">
+            <button className="record-button" disabled={!name.trim()}>
               + Box
             </button>
           </form>
         )}
       </div>
-
       {error && (
-        <p role="alert" className="mt-4 text-sm text-destructive">
+        <p role="alert" className="record-notice mb-6">
           {error.message}
         </p>
       )}
-      {!ready ? null : !box ? (
-        <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {boxes.map((b) => {
-            const first = b.recordIds[0] ? records.get(b.recordIds[0]) : null;
+      {!ready ? (
+        <p role="status" className="page-description">
+          Loading your collection…
+        </p>
+      ) : !box ? (
+        <div className="collection-boxes">
+          {boxes.map((item) => {
+            const previews = item.recordIds.slice(0, 3).reverse();
             return (
-              <button key={b.id} onClick={() => setOpen(b.id)} className="group text-left">
-                <div className="relative aspect-[4/3] rounded-md bg-wood p-4 shadow-deep">
-                  <div className="absolute left-1/2 top-4 w-[62%] -translate-x-1/2 transition-transform duration-300 group-hover:-translate-y-4">
-                    {first ? (
-                      <RecordCover
-                        record={first}
-                        className="aspect-square w-full rounded-sm shadow-record"
-                      />
-                    ) : (
-                      <div className="aspect-square w-full rounded-sm border-2 border-dashed border-cream/40" />
-                    )}
-                  </div>
-                  <div className="absolute inset-x-0 bottom-0 h-[45%] rounded-b-md bg-wood-dark shadow-deep">
-                    <div className="flex h-full items-center justify-between px-4">
-                      <span className="font-display text-sm font-bold text-cream">{b.name}</span>
-                      <span className="text-xs text-cream/70">{b.recordIds.length} records</span>
-                    </div>
-                  </div>
-                </div>
+              <button
+                key={item.id}
+                onClick={() => setOpen(item.id)}
+                className="collection-crate"
+                aria-label={`Open ${item.name}`}
+              >
+                <span className="crate-back" aria-hidden="true" />
+                <span className="crate-sleeves" aria-hidden="true">
+                  {previews.length ? (
+                    previews.map((id, index) => (
+                      <span
+                        key={id}
+                        className="crate-preview"
+                        style={
+                          {
+                            "--record-depth":
+                              previews.length === 1 ? 2 : (index * 2) / (previews.length - 1),
+                          } as CSSProperties
+                        }
+                      >
+                        {records.get(id) ? (
+                          <RecordCover
+                            record={records.get(id)!}
+                            showText={false}
+                            className="h-full w-full"
+                          />
+                        ) : (
+                          <span className="crate-empty">
+                            <Archive />
+                          </span>
+                        )}
+                      </span>
+                    ))
+                  ) : (
+                    <span
+                      className="crate-preview"
+                      style={{ "--record-depth": 2 } as CSSProperties}
+                    >
+                      <span className="crate-empty">
+                        <Archive />
+                      </span>
+                    </span>
+                  )}
+                </span>
+                <span className="crate-front">
+                  <span className="crate-label">
+                    <span className="crate-name">{item.name}</span>
+                    <span className="crate-label-meta">
+                      <span>{item.recordIds.length} records</span>
+                      <strong>Open box →</strong>
+                    </span>
+                  </span>
+                </span>
               </button>
             );
           })}
+          {!boxes.length && <p className="page-description">Create a box for your next finds.</p>}
         </div>
       ) : (
-        <div className="mt-8">
-          {box.recordIds.length === 0 && (
-            <p className="text-muted-foreground">
+        <div>
+          {!box.recordIds.length && (
+            <p className="page-description">
               This box is empty.{" "}
               <Link to="/explore" className="text-primary underline">
                 Go digging
@@ -105,40 +145,44 @@ function CollectionPage() {
               to fill it.
             </p>
           )}
-          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="collection-records">
             {box.recordIds.map((id) => {
-              const r = records.get(id);
-              if (!r)
+              const record = records.get(id);
+              if (!record)
                 return (
-                  <div key={id} className="rounded border p-4 text-sm text-muted-foreground">
-                    {isLoading ? "Loading album…" : "Album unavailable"}
-                    <button
-                      className="mt-2 block underline"
-                      onClick={() => collection.removeRecord(box.id, id)}
-                    >
+                  <div key={id} className="record-notice">
+                    <p>{isLoading ? "Loading album…" : "Album unavailable"}</p>
+                    <button onClick={() => collection.removeRecord(box.id, id)}>
                       Remove from box
                     </button>
                   </div>
                 );
               return (
-                <div key={id} className="group">
-                  <Link to="/play" search={{ record: id }}>
+                <article key={id} className="collection-record">
+                  <Link
+                    to="/play"
+                    search={{ record: id }}
+                    className="collection-record-art"
+                    aria-label={`Play ${record.title} by ${record.artist}`}
+                  >
                     <RecordCover
-                      record={r}
-                      className="aspect-square w-full rounded-sm shadow-record transition group-hover:-translate-y-1"
+                      record={record}
+                      showText={false}
+                      className="aspect-square w-full rounded-sm"
                     />
                   </Link>
-                  <p className="mt-2 truncate text-sm font-medium">{r.title}</p>
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span className="truncate">{r.artist}</span>
+                  <h2>{record.title}</h2>
+                  <div className="collection-record-meta">
+                    <span>{record.artist}</span>
                     <button
                       onClick={() => collection.removeRecord(box.id, id)}
-                      className="hover:text-destructive"
+                      className="collection-remove"
+                      aria-label={`Remove ${record.title} from ${box.name}`}
                     >
-                      remove
+                      Remove
                     </button>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
@@ -147,7 +191,7 @@ function CollectionPage() {
               collection.removeBox(box.id);
               setOpen(null);
             }}
-            className="mt-12 text-xs text-muted-foreground hover:text-destructive"
+            className="collection-delete"
           >
             Delete this box
           </button>

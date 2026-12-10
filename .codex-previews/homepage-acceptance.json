@@ -1,0 +1,120 @@
+{
+  "date": "2026-12-10",
+  "scope": "Actual local public catalog response, isolated browser storage, real simulated Web Audio. No Spotify authentication or admin writes.",
+  "publicCatalogCount": 19,
+  "checks": [
+    {
+      "name": "The homepage uses the approved title and one Start digging action",
+      "passed": true
+    },
+    {
+      "name": "The header keeps Explore, Collection, Play, Spotify in order",
+      "passed": true
+    },
+    {
+      "name": "The page has the two section dividers and no footer slogan",
+      "passed": true
+    },
+    {
+      "name": "Ten distinct cover shortcuts belong to the actual public Dragon Groove catalog",
+      "passed": true
+    },
+    {
+      "name": "Visible artwork loaded successfully",
+      "passed": true
+    },
+    {
+      "name": "Album covers scroll automatically",
+      "passed": true
+    },
+    {
+      "name": "The pause button stops movement",
+      "passed": true
+    },
+    {
+      "name": "The resume button restarts movement",
+      "passed": true
+    },
+    {
+      "name": "Hovering over covers pauses movement",
+      "passed": true
+    },
+    {
+      "name": "Keyboard focus pauses movement",
+      "passed": true
+    },
+    {
+      "name": "Moving focus out resumes movement",
+      "passed": true
+    },
+    {
+      "name": "Clicking a cover opens the real album detail card",
+      "passed": true
+    },
+    {
+      "name": "The detail card preserves a real catalog ID for playback",
+      "passed": true
+    },
+    {
+      "name": "Opening details pauses the shelf",
+      "passed": true
+    },
+    {
+      "name": "The detail card collects that original catalog record",
+      "passed": true
+    },
+    {
+      "name": "The batch remains unchanged after opening and closing details",
+      "passed": true
+    },
+    {
+      "name": "The scrolling seam wraps to the matching repeated group",
+      "passed": true
+    },
+    {
+      "name": "The homepage fits 1280px without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "The homepage fits 768px without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "The homepage fits 390px without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Mobile supports native horizontal swiping while paused",
+      "passed": true
+    },
+    {
+      "name": "The homepage fits 320px without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Reduced motion uses one static, manually scrollable batch",
+      "passed": true
+    },
+    {
+      "name": "The cover leads to Play with simulated audio selected",
+      "passed": true
+    },
+    {
+      "name": "The homepage-to-Play flow produces real simulated Web Audio",
+      "passed": true
+    },
+    {
+      "name": "Returning home loads a full shelf and the homepage header",
+      "passed": true
+    },
+    {
+      "name": "Start digging opens Explore and restores the standard app navigation",
+      "passed": true
+    },
+    {
+      "name": "No uncaught browser errors occurred",
+      "passed": true
+    }
+  ],
+  "errors": []
+}

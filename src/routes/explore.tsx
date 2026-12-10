@@ -72,137 +72,119 @@ function ExplorePage() {
     city && { label: city, search: { continent, country, city } },
   ].filter(Boolean) as { label: string; search: Search }[];
 
+  const shopList =
+    co && city && !shopsUnavailable ? (
+      <section
+        id="record-shops"
+        className="atlas-shop-section"
+        aria-label={`Record shops in ${city}`}
+      >
+        <h2>Record shops in {city}</h2>
+        <div className="atlas-shop-list">
+          {shops
+            .filter((shop) => shop.city === city)
+            .map((shop) => (
+              <Link
+                key={shop.id}
+                to="/explore/store/$storeId"
+                params={{ storeId: shop.id }}
+                className="shop-entry"
+                aria-label={`Enter ${shop.name}`}
+              >
+                <RecordShopIcon name={shop.name} className="shop-entry-icon" />
+                <div className="shop-entry-copy">
+                  <h3>{shop.name}</h3>
+                  <p>
+                    {shop.recordCount !== undefined
+                      ? `${shop.recordCount} curated albums · Virtual shop`
+                      : `${shop.street} · since ${shop.since}`}
+                  </p>
+                  <p className="shop-vibe">{shop.vibe}</p>
+                  <div className="shop-genres">
+                    {shop.genres.map((genre) => (
+                      <span key={genre}>{genre}</span>
+                    ))}
+                  </div>
+                  <span className="shop-entry-action">Enter shop →</span>
+                </div>
+              </Link>
+            ))}
+          {!shops.some((shop) => shop.city === city) && (
+            <p className="page-description">No record shops here yet.</p>
+          )}
+        </div>
+      </section>
+    ) : null;
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <p className="font-display text-xs uppercase tracking-widest text-primary">Exploration</p>
-      <nav className="mt-1 flex flex-wrap items-center gap-2 font-display text-2xl font-bold sm:text-3xl">
-        {crumbs.map((c, i) => (
-          <span key={i} className="flex items-center gap-2">
-            {i > 0 && <span className="text-muted-foreground">/</span>}
+    <div className="record-page home-container explore-page">
+      <h1 className="page-title">Explore</h1>
+      <nav className="record-breadcrumbs" aria-label="Location">
+        {crumbs.map((crumb, index) => (
+          <span key={crumb.label}>
+            {index > 0 && <span aria-hidden="true">/</span>}
             <Link
               to="/explore"
-              search={c.search}
-              className={
-                i === crumbs.length - 1
-                  ? "text-foreground"
-                  : "text-muted-foreground hover:text-accent"
-              }
+              search={crumb.search}
+              aria-current={index === crumbs.length - 1 ? "page" : undefined}
             >
-              {c.label}
+              {crumb.label}
             </Link>
           </span>
         ))}
       </nav>
-
-      <div className="mt-8">
+      <div className="atlas-body">
         {co && shopsUnavailable && (
-          <div role="status" className="mb-6 rounded-lg border bg-card p-4 text-sm">
+          <div role="status" className="record-notice mb-6">
             <p>Record shops are temporarily unavailable. You can still explore the map.</p>
-            <button
-              onClick={() => void router.invalidate()}
-              disabled={retrying}
-              className="mt-3 rounded border border-primary px-3 py-1.5 text-primary disabled:opacity-50"
-            >
+            <button onClick={() => void router.invalidate()} disabled={retrying}>
               {retrying ? "Retrying…" : "Try again"}
             </button>
           </div>
         )}
         {!cont && (
           <>
-            <p className="mb-4 text-muted-foreground">
-              Where do you want to go digging today? Pick a continent.
-            </p>
+            <p className="page-description mb-5">Choose a continent to start digging.</p>
             <WorldMap
-              names={Object.fromEntries(WORLD.map((c) => [c.id, c.name]))}
+              names={Object.fromEntries(WORLD.map((item) => [item.id, item.name]))}
               onPick={(id) => navigate({ search: { continent: id } })}
             />
           </>
         )}
         {cont && !co && map && (
-          <>
-            <p className="mb-4 text-muted-foreground">
-              Pick a highlighted country to find your next record shop.
-            </p>
-            <RegionalMap
-              key={cont.id}
-              map={map}
-              name={cont.name}
-              level="country"
-              destinations={cont.countries.map((c) => ({
-                id: c.name,
-                name: c.name,
-                detail: `${c.cities.length} cities to explore`,
-              }))}
-              onPick={(name) => navigate({ search: { continent, country: name } })}
-            />
-          </>
+          <RegionalMap
+            key={cont.id}
+            map={map}
+            name={cont.name}
+            level="country"
+            destinations={cont.countries.map((item) => ({
+              id: item.name,
+              name: item.name,
+              detail: `${item.cities.length} cities to explore`,
+            }))}
+            onPick={(name) => navigate({ search: { continent, country: name } })}
+          />
         )}
         {co && map && (
-          <>
-            <p className="mb-4 text-muted-foreground">
-              Explore {co.name}. Pick a city on the map to start digging.
-            </p>
-            <RegionalMap
-              key={co.name}
-              map={map}
-              name={co.name}
-              level="city"
-              selected={city}
-              destinations={co.cities.map((c) => ({
-                id: c,
-                name: c,
-                detail: shopsUnavailable
-                  ? "Shop list unavailable"
-                  : `${shops.filter((s) => s.city === c).length} record shops`,
-              }))}
-              onPick={(name) =>
-                navigate({ search: { continent, country, city: name }, hash: "record-shops" })
-              }
-            />
-          </>
-        )}
-        {co && city && !shopsUnavailable && (
-          <section
-            id="record-shops"
-            className="mt-10 scroll-mt-24 space-y-4"
-            aria-label={`Record shops in ${city}`}
+          <RegionalMap
+            key={co.name}
+            map={map}
+            name={co.name}
+            level="city"
+            selected={city}
+            destinations={co.cities.map((name) => ({
+              id: name,
+              name,
+              detail: shopsUnavailable
+                ? "Shop list unavailable"
+                : `${shops.filter((shop) => shop.city === name).length} record shops`,
+            }))}
+            onPick={(name) =>
+              navigate({ search: { continent, country, city: name }, hash: "record-shops" })
+            }
           >
-            <h2 className="text-2xl font-bold">Record shops in {city}</h2>
-            <p className="text-muted-foreground">Every crate is a mystery until you walk in.</p>
-            {shops
-              .filter((s) => s.city === city)
-              .map((s) => (
-                <Link
-                  key={s.id}
-                  to="/explore/store/$storeId"
-                  params={{ storeId: s.id }}
-                  className="group flex flex-col gap-3 rounded-lg border bg-card p-5 transition hover:border-primary sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="flex items-center gap-4">
-                    <RecordShopIcon name={s.name} />
-                    <div>
-                      <h3 className="text-lg font-bold group-hover:text-accent">{s.name}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {s.recordCount !== undefined
-                          ? `${s.recordCount} curated albums · Virtual shop`
-                          : `${s.street} · since ${s.since}`}
-                      </p>
-                      <p className="text-sm italic text-foreground/70">{s.vibe}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-1 sm:max-w-xs sm:justify-end">
-                    {s.genres.map((g) => (
-                      <span
-                        key={g}
-                        className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground"
-                      >
-                        {g}
-                      </span>
-                    ))}
-                  </div>
-                </Link>
-              ))}
-          </section>
+            {shopList}
+          </RegionalMap>
         )}
       </div>
     </div>

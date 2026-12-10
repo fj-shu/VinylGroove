@@ -15,11 +15,15 @@ const PAPER: Record<ShopMotif, string> = {
   monogram: "#c78b50",
 };
 
-export function RecordShopIcon({ name }: { name: string }) {
+export function RecordShopIcon({ name, className = "" }: { name: string; className?: string }) {
   const { motif, setting, initials } = shopIdentity(name);
 
   return (
-    <svg aria-hidden="true" viewBox="0 0 64 64" className="size-14 shrink-0 text-[#2b211b]">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 64 64"
+      className={`size-14 shrink-0 text-[#2b211b] ${className}`}
+    >
       <circle cx="32" cy="32" r="31" fill={PAPER[motif]} />
       <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" strokeWidth="1.3" />
       <circle cx="32" cy="32" r="25.5" fill="none" stroke="#f0d9b3" strokeWidth="0.8" />

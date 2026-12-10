@@ -42,9 +42,9 @@ export function SpotifyRecommendations({ onSearch }: { onSearch: (query: string)
 
   if (!recommended.length) return null;
   return (
-    <section aria-label="Recommended" className="space-y-4 border-t pt-6">
+    <section aria-label="Recommended" className="spotify-recommendations border-t pt-6">
       <h3 className="font-display text-base">Recommended</h3>
-      <div className="flex gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:pb-0">
+      <div className="flex gap-3 overflow-x-auto pb-2">
         {recommended.map((record) => (
           <button
             key={record.id}

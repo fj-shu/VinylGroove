@@ -48,6 +48,9 @@ function waitForDevice(signal: AbortSignal, milliseconds: number) {
 }
 
 const deviceNotFound = (error: unknown) => error instanceof SpotifyApiError && error.status === 404;
+const temporaryServerError = (error: unknown) =>
+  error instanceof SpotifyApiError && [500, 502, 503, 504].includes(error.status);
+const SERVER_RETRY_DELAYS = [1000, 2000];
 // SDK ready can precede Web API registration. Back off rather than exhausting
 // the registration window within two seconds or continuously hammering transfer.
 const REGISTRATION_DELAYS = [400, 800, 1600, 2000, 2000, 2000, 2000];
@@ -55,6 +58,8 @@ const REGISTRATION_DELAYS = [400, 800, 1600, 2000, 2000, 2000, 2000];
 // SDK ready is not a confirmation that the Web API sees this as the active device.
 async function activateDevice(id: string, signal: AbortSignal, forceTransfer = false) {
   let transferred = false;
+  let serverFailures = 0;
+  let registrationAttempt = 0;
   const trace: SpotifyActivationFailure = {
     reason: "not-listed",
     attempts: 0,
@@ -63,8 +68,8 @@ async function activateDevice(id: string, signal: AbortSignal, forceTransfer = f
     targetActive: null,
     lastHttpStatus: null,
   };
-  for (let attempt = 0; attempt <= REGISTRATION_DELAYS.length; attempt++) {
-    trace.attempts = attempt + 1;
+  while (registrationAttempt <= REGISTRATION_DELAYS.length) {
+    trace.attempts++;
     checkConnection(signal);
     try {
       const { devices } = await api<{
@@ -89,10 +94,18 @@ async function activateDevice(id: string, signal: AbortSignal, forceTransfer = f
         trace.transferAccepted = true;
       }
     } catch (error) {
+      if (temporaryServerError(error)) {
+        const delay = SERVER_RETRY_DELAYS[serverFailures++];
+        if (delay === undefined) throw error;
+        await waitForDevice(signal, delay);
+        // A failed response can still have applied the transfer. Read the exact
+        // device again before deciding whether another transfer is necessary.
+        continue;
+      }
       if (!deviceNotFound(error)) throw error;
       trace.lastHttpStatus = 404;
     }
-    const delay = REGISTRATION_DELAYS[attempt];
+    const delay = REGISTRATION_DELAYS[registrationAttempt++];
     if (delay !== undefined) await waitForDevice(signal, delay);
   }
   throw new SpotifyDeviceUnavailableError(trace);
