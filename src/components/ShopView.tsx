@@ -17,7 +17,7 @@ export function ShopView({ detail, preview = false }: { detail: PublicShop; prev
   const [selected, setSelected] = useState<Rec | null>(null);
   const continent = WORLD.find((c) => c.countries.some((co) => co.name === store.country))?.id;
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="record-page home-container shop-page">
       {preview && (
         <p role="status" className="mb-5 rounded border border-primary p-4 text-sm text-primary">
           Private draft preview — visitors cannot see these changes until you publish.
@@ -30,7 +30,7 @@ export function ShopView({ detail, preview = false }: { detail: PublicShop; prev
       >
         ← Shops in {store.city}
       </Link>
-      <h1 className="mt-2 text-3xl font-bold sm:text-4xl">{store.name}</h1>
+      <h1 className="page-title mt-3">{store.name}</h1>
       <p className="text-muted-foreground">
         {store.city}, {store.country} · {store.vibe}
       </p>

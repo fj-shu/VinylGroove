@@ -4,6 +4,7 @@ import { fmt } from "@/lib/records";
 import { VinylAudio } from "@/lib/audio";
 import { RecordCover } from "./RecordCover";
 import { RecordCollect } from "./RecordCollect";
+import { PlayerSurface } from "./PlayerSurface";
 
 import {
   TurntableDeck,
@@ -102,7 +103,7 @@ export function Turntable({ record }: { record: Record }) {
   };
 
   return (
-    <div className="flex flex-col items-center gap-6">
+    <PlayerSurface artworkUrl={record.artworkUrl} colors={record.colors}>
       <TurntableDeck
         artwork={<RecordCover record={record} className="h-full w-full" showText={false} />}
         label={record.label}
@@ -136,7 +137,7 @@ export function Turntable({ record }: { record: Record }) {
         onDragCancel={() => setDragging(false)}
       />
 
-      <div className="flex w-full max-w-[460px] items-center justify-between gap-3">
+      <div className="record-player-summary">
         <div className="min-w-0">
           <p className="truncate font-display text-sm text-accent">
             {trackIdx >= 0 ? `${side}${trackIdx + 1}. ${tracks[trackIdx]!.title}` : "Needle up"}
@@ -154,7 +155,7 @@ export function Turntable({ record }: { record: Record }) {
         </button>
       </div>
 
-      <div className="flex w-full max-w-[460px] flex-wrap gap-2">
+      <div className="record-player-controls">
         <button
           disabled={disabled || trackIdx <= 0}
           onClick={() => jumpTo(trackIdx - 1)}
@@ -184,12 +185,13 @@ export function Turntable({ record }: { record: Record }) {
         </div>
       </div>
 
-      <ol className="w-full max-w-[460px] space-y-1">
+      <ol aria-label={`Side ${side} tracks`} className="record-track-list">
         {tracks.map((t, i) => (
           <li key={i}>
             <button
               disabled={disabled}
               onClick={() => jumpTo(i)}
+              aria-current={i === trackIdx ? "true" : undefined}
               className={`flex w-full justify-between rounded px-3 py-1.5 text-left text-sm transition hover:bg-muted disabled:opacity-40 ${i === trackIdx ? "bg-muted text-accent" : ""}`}
             >
               <span>
@@ -207,6 +209,6 @@ export function Turntable({ record }: { record: Record }) {
           </li>
         ))}
       </ol>
-    </div>
+    </PlayerSurface>
   );
 }

@@ -16,15 +16,18 @@ import {
   type SpotifyTrack,
 } from "@/lib/spotify-record";
 import { fmt } from "@/lib/records";
-import { RecordSleeve } from "./Sleeve";
+import { RecordSleeve, SleeveMetadata } from "./Sleeve";
 import { TurntableDeck, NEEDLE_REST, NEEDLE_START, NEEDLE_END } from "./TurntableDeck";
 import { SpotifyCollect } from "./SpotifyCollect";
+import { PlayerSurface } from "./PlayerSurface";
 
 type Props = {
   album: SpotifyAlbum;
   player: SpotifyPlayer;
   deviceId: string;
   autoPlay?: boolean;
+  showHeading?: boolean;
+  colors?: readonly string[] | undefined;
   recordId?: string | undefined;
   onDeviceUnavailable?: (message?: string, activation?: SpotifyActivationFailure) => void;
 };
@@ -41,6 +44,8 @@ export function SpotifyRecordPlayer({
   player,
   deviceId,
   autoPlay = true,
+  showHeading = true,
+  colors,
   recordId,
   onDeviceUnavailable,
 }: Props) {
@@ -334,23 +339,25 @@ export function SpotifyRecordPlayer({
     : elapsed;
 
   return (
-    <section aria-label="Spotify vinyl player">
-      <div className="mb-8">
-        <p className="font-display text-xs uppercase tracking-widest text-primary">
-          Now on the platter · Spotify
-        </p>
-        <h2 className="mt-2 text-3xl font-bold">{album.name}</h2>
-        <p className="text-muted-foreground">
-          {sleeve.artist} · {sleeve.year}
-        </p>
-        {!!album.unavailableTracks && (
-          <p role="status" className="mt-2 text-xs text-accent">
-            {album.unavailableTracks} unavailable track(s) omitted in your Spotify region.
+    <section aria-label="Spotify vinyl player" className="spotify-vinyl-player">
+      {showHeading && (
+        <div className="mb-8">
+          <p className="font-display text-xs uppercase tracking-widest text-primary">
+            Now on the platter · Spotify
           </p>
-        )}
-      </div>
-      <div className="grid items-start gap-12 lg:grid-cols-[1fr_380px]">
-        <div className="flex min-w-0 flex-col items-center gap-6">
+          <h2 className="mt-2 text-3xl font-bold">{album.name}</h2>
+          <p className="text-muted-foreground">
+            {sleeve.artist} · {sleeve.year}
+          </p>
+        </div>
+      )}
+      {!!album.unavailableTracks && (
+        <p role="status" className="mt-2 text-xs text-accent">
+          {album.unavailableTracks} unavailable track(s) omitted in your Spotify region.
+        </p>
+      )}
+      <div className="play-layout">
+        <PlayerSurface artworkUrl={cover} colors={colors}>
           <TurntableDeck
             artwork={artwork}
             label="SPOTIFY"
@@ -391,7 +398,7 @@ export function SpotifyRecordPlayer({
               setDragging(false);
             }}
           />
-          <div className="flex w-full max-w-[460px] items-center justify-between gap-3">
+          <div className="record-player-summary">
             <div className="min-w-0">
               <p className="truncate font-display text-sm text-accent">
                 {ended
@@ -413,7 +420,7 @@ export function SpotifyRecordPlayer({
               Flip to side {side === "A" ? "B" : "A"}
             </button>
           </div>
-          <div className="flex w-full max-w-[460px] flex-wrap gap-2">
+          <div className="record-player-controls">
             <button
               disabled={disabled || dragging || trackIndex <= 0}
               onClick={() => void playAt(side, trackIndex - 1)}
@@ -447,7 +454,7 @@ export function SpotifyRecordPlayer({
               <SpotifyCollect album={album} recordId={recordId} />
             </div>
           </div>
-          <ol aria-label={`Side ${side} tracks`} className="w-full max-w-[460px] space-y-1">
+          <ol aria-label={`Side ${side} tracks`} className="record-track-list">
             {tracks.map((t, i) => (
               <li key={t.uri}>
                 <button
@@ -475,13 +482,17 @@ export function SpotifyRecordPlayer({
               {error}
             </p>
           )}
-        </div>
-        <div className="min-w-0 space-y-4">
+        </PlayerSurface>
+        <aside className="play-sleeve space-y-4">
           <RecordSleeve
             key={album.id}
             record={sleeve}
             artwork={artwork}
             footer={`${album.label || "Spotify"} · Virtual vinyl edition`}
+          />
+          <SleeveMetadata
+            edition={`${sleeve.year} · ${album.tracks.length} tracks · Virtual A/B sides`}
+            label={album.label || ""}
           />
           <a
             href={`https://open.spotify.com/album/${album.id}`}
@@ -491,7 +502,7 @@ export function SpotifyRecordPlayer({
           >
             Open album on Spotify ↗
           </a>
-        </div>
+        </aside>
       </div>
     </section>
   );

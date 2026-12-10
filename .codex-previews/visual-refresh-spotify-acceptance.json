@@ -1,0 +1,41 @@
+{
+  "checks": [
+    {
+      "name": "Connected Spotify uses the new compact heading",
+      "passed": true
+    },
+    {
+      "name": "Spotify results use album rows with artwork, metadata and action",
+      "passed": true
+    },
+    {
+      "name": "Recommended stays below all search results with covers only",
+      "passed": true
+    },
+    {
+      "name": "Spotify search fits mobile",
+      "passed": true
+    },
+    {
+      "name": "Spotify search fits 320 pixels",
+      "passed": true
+    },
+    {
+      "name": "A search result opens the shared Play page and its selected Spotify edition can play",
+      "passed": true
+    },
+    {
+      "name": "Spotify Next, lift and drop still control playback",
+      "passed": true
+    },
+    {
+      "name": "Switching to simulated audio pauses the Spotify fixture",
+      "passed": true
+    },
+    {
+      "name": "Switching audio sources reuses the browser player session",
+      "passed": true
+    }
+  ],
+  "validation": "Local Spotify API and SDK fixture only; real public catalog metadata, no live Spotify login or music output verified."
+}

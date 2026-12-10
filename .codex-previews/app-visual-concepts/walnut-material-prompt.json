@@ -1,0 +1,6 @@
+{
+  "method": "Built-in image_gen",
+  "source": "/Users/austin/.codex/generated_images/01a25599-bc47-7a20-9d3a-eb85b3541a3f/exec-fe815449-58f3-45ae-bd75-925a1ae8b9e7.png",
+  "asset": "src/assets/walnut-texture.jpg",
+  "prompt": "Use case: product-mockup texture asset. Generate a single high-quality seamless dark WALNUT WOOD MATERIAL texture for a vintage vinyl-record web app. Square canvas, straight-on orthographic close-up of polished natural walnut, rich warm chocolate and reddish-brown grain with fine dark flowing horizontal fibers, subtle pores and a restrained satin finish. Match the warm walnut plinths and record crates of a premium 1970s turntable. Even diffuse warm illumination across the entire texture, consistent medium-dark exposure, realistic detail, no strong spotlight or vignette, no edges, panels, planks, seams, borders, bevels, perspective, hardware, objects, record players, records, lettering, logos or text. The image should be usable as a repeating CSS background on interactive wooden crates and a turntable plinth; leave all 3D geometry and controls for the actual web interface. Not a website screenshot."
+}

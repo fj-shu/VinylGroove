@@ -42,7 +42,7 @@ export function RecordCollect({
           ) : (
             <Plus className="size-4" aria-hidden="true" />
           )}
-          <span className="hidden sm:inline">Collect</span>
+          <span>Collect</span>
         </button>
       </PopoverTrigger>
       <PopoverContent

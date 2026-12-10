@@ -57,15 +57,15 @@ export function TurntableDeck({
   };
 
   return (
-    <div className="w-full max-w-[460px]">
+    <div className="record-deck">
       <div
         ref={deckRef}
         className="relative origin-top-left"
         style={{ width: "100%", aspectRatio: `${W}/${H}` }}
       >
-        <div className="absolute inset-0 rounded-xl bg-wood shadow-deep" />
+        <div className="deck-plinth absolute inset-0 rounded-xl bg-wood shadow-deep" />
         <div
-          className="absolute rounded-full bg-muted"
+          className="deck-rim absolute rounded-full bg-muted"
           style={pct(CX - R - 8, CY - R - 8, (R + 8) * 2, (R + 8) * 2)}
         />
         <div
@@ -76,7 +76,7 @@ export function TurntableDeck({
             className="relative h-full w-full animate-record"
             style={{ animationPlayState: playing ? "running" : "paused" }}
           >
-            <div className="absolute inset-0 vinyl-disc shadow-record" />
+            <div className="deck-vinyl absolute inset-0 vinyl-disc shadow-record" />
             <div className="absolute inset-[33%] overflow-hidden rounded-full">
               {artwork}
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center font-display text-[min(2.4vw,10px)] leading-tight text-cream">
@@ -150,13 +150,13 @@ export function TurntableDeck({
           aria-valuenow={Math.round(progress * 100)}
           aria-valuetext={onRecord ? `${Math.round(progress * 100)}% of side ${side}` : "Needle up"}
         >
-          <div className="absolute left-1/2 top-0 h-full w-[25%] -translate-x-1/2 rounded-full bg-cream/90" />
+          <div className="deck-arm-body absolute left-1/2 top-0 h-full w-[25%] -translate-x-1/2 rounded-full bg-cream/90" />
           <div
-            className={`absolute bottom-0 left-1/2 h-[9%] w-[160%] -translate-x-1/2 rounded-sm bg-copper transition-transform ${onRecord && !dragging ? "" : "-translate-y-1"}`}
+            className={`deck-headshell absolute bottom-0 left-1/2 h-[9%] w-[160%] -translate-x-1/2 rounded-sm bg-copper transition-transform ${onRecord && !dragging ? "" : "-translate-y-1"}`}
           />
         </div>
         <div
-          className="absolute rounded-full border-4 border-copper bg-wood-dark"
+          className="deck-pivot absolute rounded-full border-4 border-copper bg-wood-dark"
           style={pct(PIVOT.x - 22, PIVOT.y - 22, 44, 44)}
         />
         <div

@@ -551,7 +551,7 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
   return (
     <section
       aria-label={playbackMode ? "Spotify playback" : "Spotify search"}
-      className="min-w-0 space-y-6"
+      className="spotify-panel min-w-0 space-y-6"
     >
       <SpotifyAccessDialog open={accessRequestOpen} onOpenChange={setAccessRequestOpen} />
       {error && (
@@ -589,22 +589,25 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
         />
       ) : (
         <>
-          {!playbackMode && <h1 className="text-2xl font-bold">Spotify</h1>}
           {!playbackMode ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 sm:p-5">
-              <p role="status" className="flex items-center gap-2 text-sm font-medium">
-                <Check className="size-4 text-primary" aria-hidden="true" /> Connected
-              </p>
-              <button
-                onClick={disconnect}
-                className="min-h-10 text-xs text-muted-foreground underline underline-offset-4"
-              >
-                Disconnect Spotify
-              </button>
+            <div className="spotify-page-heading">
+              <h1>Spotify</h1>
+              <div className="spotify-connection">
+                <p role="status">
+                  <span className="spotify-connected-dot" aria-hidden="true" />
+                  Connected
+                </p>
+                <button
+                  onClick={disconnect}
+                  className="min-h-10 text-xs text-muted-foreground underline underline-offset-4"
+                >
+                  Disconnect Spotify
+                </button>
+              </div>
             </div>
           ) : (
             <>
-              <div className="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
+              <div className="spotify-device-status space-y-3 rounded-lg border bg-card p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <span
@@ -737,6 +740,8 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
                 player={sdkPlayer}
                 deviceId={deviceId}
                 autoPlay={autoPlay}
+                showHeading={!record}
+                colors={record?.colors}
                 onDeviceUnavailable={deviceUnavailable}
               />
             </div>
@@ -772,7 +777,7 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
               ) : null}
             </div>
           ) : null}
-          <div className="space-y-4 border-t pt-6">
+          <div className="spotify-search-section space-y-4 border-t pt-6">
             <h2 className="font-display text-base">
               {recordId
                 ? album
@@ -785,7 +790,7 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
                 event.preventDefault();
                 void search();
               }}
-              className="flex gap-2"
+              className="spotify-search-form"
             >
               <label className="sr-only" htmlFor="spotify-album-search">
                 Search albums or paste a Spotify album link
@@ -810,44 +815,25 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
                 Spotify link. Availability can vary by region and release date.
               </p>
             )}
-            <section
-              aria-label="Spotify album search results"
-              className="grid grid-cols-2 gap-4 sm:grid-cols-4"
-            >
+            <section aria-label="Spotify album search results" className="spotify-album-results">
               {albums.map((item) => (
                 <button
                   key={item.id}
                   onClick={() => void loadAlbum(item.id, true, true)}
                   disabled={(playbackMode && !deviceId) || loading || item.id === album?.id}
-                  className="min-w-0 text-left disabled:opacity-50"
+                  className="spotify-result"
+                  aria-label={`${recordId ? "Use this edition" : "Play album"}: ${item.name} by ${item.artists.map((artist) => artist.name).join(", ")}${item.release_date ? ` · ${item.release_date.slice(0, 4)}` : ""}${item.total_tracks !== undefined ? ` · ${item.total_tracks} tracks` : ""}`}
                 >
-                  {item.images[0] && (
+                  {item.images[0] ? (
                     <img
                       src={item.images[0].url}
                       alt={`${item.name} cover`}
                       loading="lazy"
-                      className="aspect-square w-full rounded-sm object-contain shadow-record"
+                      className="spotify-result-cover shadow-record"
                     />
+                  ) : (
+                    <span className="spotify-result-cover" aria-hidden="true" />
                   )}
-                  <p className="mt-2 text-sm font-medium">{item.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {item.artists.map((artist) => artist.name).join(", ")}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {[
-                      item.release_date?.slice(0, 4),
-                      item.total_tracks !== undefined ? `${item.total_tracks} tracks` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                  <p className="mt-2 text-xs text-primary">
-                    {item.id === album?.id
-                      ? "On the platter"
-                      : recordId
-                        ? "Use this edition →"
-                        : "Play album →"}
-                  </p>
                 </button>
               ))}
             </section>

@@ -47,36 +47,41 @@ function PlayPage() {
   const loadingLocalAlbum = !!id && isSpotifyCollectionRecord(id) && !ready;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="record-page home-container play-page">
       {record ? (
         <>
-          <div className="mb-8">
-            <p className="font-display text-xs uppercase tracking-widest text-primary">
-              Now on the platter
-            </p>
-            <h1 className="text-3xl font-bold">{record.title}</h1>
-            <p className="text-muted-foreground">
-              {record.artist} · {record.year || "—"}
-              {!isSpotifyCollectionRecord(record.id) && ` · ${record.genre}`}
-            </p>
-            <RecordMetadata record={record} audioSource={audioSource} showPlaybackSummary={false} />
+          <div className="page-heading play-heading">
+            <div className="min-w-0">
+              <p className="page-eyebrow">Now on the platter</p>
+              <h1 className="page-title">{record.title}</h1>
+              <p className="text-muted-foreground">
+                {record.artist} · {record.year || "—"}
+                {!isSpotifyCollectionRecord(record.id) && ` · ${record.genre}`}
+              </p>
+            </div>
+            {record.catalog && (
+              <nav aria-label="Audio source" className="play-source-tabs shrink-0">
+                {(["demo", "spotify"] as const).map((value) => (
+                  <Link
+                    key={value}
+                    to="/play"
+                    search={{ record: record.id, source: value }}
+                    replace
+                    aria-current={audioSource === value ? "true" : undefined}
+                  >
+                    {value === "spotify" ? "Spotify" : "Simulated audio"}
+                  </Link>
+                ))}
+              </nav>
+            )}
           </div>
-          {record.catalog && (
-            <nav aria-label="Audio source" className="mb-6 flex flex-wrap gap-2">
-              {(["demo", "spotify"] as const).map((value) => (
-                <Link
-                  key={value}
-                  to="/play"
-                  search={{ record: record.id, source: value }}
-                  replace
-                  aria-current={audioSource === value ? "true" : undefined}
-                  className={`rounded border px-4 py-2 font-display text-xs ${audioSource === value ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground"}`}
-                >
-                  {value === "spotify" ? "Spotify" : "Simulated audio"}
-                </Link>
-              ))}
-            </nav>
-          )}
+          <RecordMetadata
+            record={record}
+            audioSource={audioSource}
+            showPlaybackSummary={false}
+            section="notices"
+            className="play-notices space-y-2"
+          />
           {audioSource === "spotify" ? (
             <SpotifyTurntable record={record} />
           ) : !record.sides.A.length && !record.sides.B.length ? (
@@ -84,7 +89,7 @@ function PlayPage() {
               Refresh the album metadata before using the simulated turntable.
             </p>
           ) : (
-            <div className="grid items-start gap-12 lg:grid-cols-[1fr_380px]">
+            <div className="play-layout">
               <Turntable key={record.id} record={record} />
               <Sleeve record={record} />
             </div>
@@ -92,7 +97,7 @@ function PlayPage() {
         </>
       ) : (
         <div className="mb-8">
-          <h1 className="text-3xl font-bold">
+          <h1 className="page-title">
             {loadingLocalAlbum ? "Loading album…" : id ? "Record unavailable" : "Pick a record"}
           </h1>
           <p className="text-muted-foreground">
@@ -103,10 +108,8 @@ function PlayPage() {
         </div>
       )}
       {all.length > 0 && (
-        <div className="mt-14">
-          <p className="mb-3 font-display text-xs uppercase tracking-widest text-muted-foreground">
-            From your collection
-          </p>
+        <section className="play-collection-strip">
+          <h2>From your collection</h2>
           <div className="flex gap-4 overflow-x-auto pb-4">
             {all.map((rid) => (
               <Link
@@ -124,7 +127,7 @@ function PlayPage() {
               </Link>
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

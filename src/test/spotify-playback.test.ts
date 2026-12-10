@@ -97,6 +97,120 @@ describe("Spotify device activation", () => {
     expect(play).toHaveBeenCalledTimes(1);
   });
 
+  it.each([500, 502, 503, 504])(
+    "backs off and recovers a temporary HTTP %i transfer failure",
+    async (status) => {
+      let transfers = 0;
+      vi.mocked(api).mockImplementation(async (path) => {
+        if (path === "/me/player") {
+          if (++transfers === 1) throw new SpotifyApiError(status, "Server error");
+          return undefined as never;
+        }
+        return (
+          transfers >= 2 ? active : { devices: [{ id: "browser", is_active: false }] }
+        ) as never;
+      });
+      const play = vi.fn(async () => {});
+      const pending = withSpotifyDevice("browser", new AbortController().signal, play);
+      await vi.advanceTimersByTimeAsync(999);
+      expect(transfers).toBe(1);
+      expect(play).not.toHaveBeenCalled();
+      await vi.runAllTimersAsync();
+      await pending;
+      expect(transfers).toBe(2);
+      expect(play).toHaveBeenCalledExactlyOnceWith(false);
+    },
+  );
+
+  it("confirms a transfer that took effect despite a 500 response without transferring again", async () => {
+    let transferred = false;
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (path === "/me/player") {
+        transferred = true;
+        throw new SpotifyApiError(500, "Server error");
+      }
+      return (transferred ? active : { devices: [] }) as never;
+    });
+    const play = vi.fn(async () => {});
+    const pending = withSpotifyDevice("browser", new AbortController().signal, play);
+    await vi.runAllTimersAsync();
+    await pending;
+    expect(vi.mocked(api).mock.calls.map(([path]) => path)).toEqual([
+      "/me/player/devices",
+      "/me/player",
+      "/me/player/devices",
+    ]);
+    expect(play).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it("recovers a device-list server failure without transferring an already active browser", async () => {
+    vi.mocked(api)
+      .mockRejectedValueOnce(new SpotifyApiError(503, "Server error"))
+      .mockResolvedValue(active);
+    const play = vi.fn(async () => {});
+    const pending = withSpotifyDevice("browser", new AbortController().signal, play);
+    await vi.runAllTimersAsync();
+    await pending;
+    expect(vi.mocked(api).mock.calls.map(([path]) => path)).toEqual([
+      "/me/player/devices",
+      "/me/player/devices",
+    ]);
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves a persistent server error after two retries and never issues playback commands", async () => {
+    const error = new SpotifyApiError(500, "Server error");
+    const transferTimes: number[] = [];
+    const start = Date.now();
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (path === "/me/player") {
+        transferTimes.push(Date.now() - start);
+        throw error;
+      }
+      return { devices: [] } as never;
+    });
+    const play = vi.fn(async () => {});
+    const pending = withSpotifyDevice("browser", new AbortController().signal, play);
+    const rejected = expect(pending).rejects.toBe(error);
+    await vi.runAllTimersAsync();
+    await rejected;
+    expect(transferTimes).toEqual([0, 1000, 3000]);
+    expect(play).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("cancels server-error backoff when the connection changes", async () => {
+    const controller = new AbortController();
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (path === "/me/player") throw new SpotifyApiError(500, "Server error");
+      return { devices: [] } as never;
+    });
+    const play = vi.fn(async () => {});
+    const pending = withSpotifyDevice("browser", controller.signal, play);
+    const rejected = expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    await vi.advanceTimersByTimeAsync(0);
+    controller.abort();
+    await rejected;
+    await vi.runAllTimersAsync();
+    expect(api).toHaveBeenCalledTimes(2);
+    expect(play).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each([401, 403, 429])("does not retry HTTP %i activation errors", async (status) => {
+    const error = new SpotifyApiError(status, "Access or quota error");
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (path === "/me/player") throw error;
+      return { devices: [] } as never;
+    });
+    const play = vi.fn(async () => {});
+    await expect(withSpotifyDevice("browser", new AbortController().signal, play)).rejects.toBe(
+      error,
+    );
+    expect(api).toHaveBeenCalledTimes(2);
+    expect(play).not.toHaveBeenCalled();
+  });
+
   it("stops after bounded registration attempts when the SDK device has expired", async () => {
     vi.mocked(api).mockImplementation(async (path) => {
       if (path === "/me/player") throw new SpotifyApiError(404, "Device not found");
@@ -172,7 +286,7 @@ describe("Spotify device activation", () => {
     expect(play).toHaveBeenCalledTimes(2);
   });
 
-  it.each([401, 403, 429])(
+  it.each([401, 403, 429, 500, 502, 503, 504])(
     "preserves HTTP %i errors without repeating player commands",
     async (status) => {
       vi.mocked(api).mockResolvedValue(active);

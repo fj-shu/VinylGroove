@@ -1,0 +1,118 @@
+{
+  "checks": [
+    {
+      "name": "Explore has the shared navigation in order and active state",
+      "passed": true
+    },
+    {
+      "name": "Explore uses the desktop grid stylesheet",
+      "passed": true
+    },
+    {
+      "name": "Explore places city choices and actual shops beside the map",
+      "passed": true
+    },
+    {
+      "name": "Explore fits desktop",
+      "passed": true
+    },
+    {
+      "name": "Shop detail keeps the real record crates",
+      "passed": true
+    },
+    {
+      "name": "Album preview still opens in the shared dialog",
+      "passed": true
+    },
+    {
+      "name": "Default Collection keeps one box and all three existing album covers",
+      "passed": true
+    },
+    {
+      "name": "Opening the box keeps three playable records",
+      "passed": true
+    },
+    {
+      "name": "Creating a box preserves the existing box",
+      "passed": true
+    },
+    {
+      "name": "Play defaults to simulated audio and shows upright sleeve metadata",
+      "passed": true
+    },
+    {
+      "name": "Simulated playback produces a live audio signal",
+      "passed": true
+    },
+    {
+      "name": "Next and Prev still select the adjacent track",
+      "passed": true
+    },
+    {
+      "name": "Side flip still works with the larger deck",
+      "passed": true
+    },
+    {
+      "name": "Dragging the resized tonearm still cues a real position",
+      "passed": true
+    },
+    {
+      "name": "Tonearm keyboard controls still lift and cue",
+      "passed": true
+    },
+    {
+      "name": "Collect adds the selected record without stopping playback",
+      "passed": true
+    },
+    {
+      "name": "Play fits mobile",
+      "passed": true
+    },
+    {
+      "name": "Play controls fit 320 pixels",
+      "passed": true
+    },
+    {
+      "name": "Collect remains labelled and fits on the playback row",
+      "passed": true
+    },
+    {
+      "name": "Explore fits mobile",
+      "passed": true
+    },
+    {
+      "name": "Collection fits mobile",
+      "passed": true
+    },
+    {
+      "name": "Spotify connection fits mobile",
+      "passed": true
+    },
+    {
+      "name": "Spotify Premium question remains available",
+      "passed": true
+    },
+    {
+      "name": "World map fits tablet",
+      "passed": true
+    },
+    {
+      "name": "World, country and city navigation still reaches the real shop list",
+      "passed": true
+    },
+    {
+      "name": "The approved homepage still loads ten real shelf records",
+      "passed": true
+    },
+    {
+      "name": "No uncaught browser errors",
+      "passed": true
+    }
+  ],
+  "audioPower": {
+    "state": "running",
+    "power": 6.0996198244367e-7
+  },
+  "errors": [],
+  "spotify": "Connected playback checked separately using a local fixture, no live account session."
+}

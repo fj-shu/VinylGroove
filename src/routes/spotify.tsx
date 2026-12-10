@@ -24,7 +24,7 @@ export const Route = createFileRoute("/spotify")({
 
 function SpotifyPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="record-page home-container spotify-page">
       <SpotifyBrowse />
     </div>
   );

@@ -69,7 +69,7 @@ export function SpotifyConnect({
   };
 
   return (
-    <div className="mx-auto max-w-md space-y-6 rounded-xl border bg-card p-6 shadow-record sm:p-8">
+    <div className="spotify-connect mx-auto max-w-md space-y-6 rounded-xl border bg-card p-6 shadow-record sm:p-8">
       <div className="space-y-2 text-center">
         <Headphones className="mx-auto mb-4 size-8 text-primary" aria-hidden="true" />
         <Heading className="text-2xl font-bold">Play with Spotify</Heading>
