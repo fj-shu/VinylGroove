@@ -1,0 +1,54 @@
+{
+  "fixture": "Isolated public catalog seeded with all 20 albums; no production writes or real Spotify playback.",
+  "checks": [
+    {
+      "name": "Japanese homepage uses the requested CTA",
+      "passed": true
+    },
+    {
+      "name": "English homepage wording stays unchanged",
+      "passed": true
+    },
+    {
+      "name": "Rock shows the existing record followed by the new album",
+      "passed": true
+    },
+    {
+      "name": "Detail card has artist, year and label",
+      "passed": true
+    },
+    {
+      "name": "Snapshot date stays hidden",
+      "passed": true
+    },
+    {
+      "name": "Official artwork loads",
+      "passed": true
+    },
+    {
+      "name": "Detail card keeps the existing two-column component",
+      "passed": true
+    },
+    {
+      "name": "Collect stores the stable album ID",
+      "passed": true
+    },
+    {
+      "name": "Play opens the selected album in simulated audio",
+      "passed": true
+    },
+    {
+      "name": "Simulated audio produces a signal",
+      "passed": true
+    },
+    {
+      "name": "Mobile Play fits the viewport",
+      "passed": true
+    },
+    {
+      "name": "No uncaught browser errors",
+      "passed": true
+    }
+  ],
+  "errors": []
+}

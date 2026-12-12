@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { useState } from "react";
 import { Archive, Check, Plus } from "lucide-react";
 import { collection, useCollection } from "@/lib/collection";
@@ -12,6 +13,8 @@ export function RecordCollect({
   title: string;
   beforeSave?: (() => void) | undefined;
 }) {
+  const { t, te } = useI18n();
+
   const { boxes, ready } = useCollection();
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -34,7 +37,7 @@ export function RecordCollect({
     <Popover>
       <PopoverTrigger asChild>
         <button
-          aria-label="Add to collection"
+          aria-label={t("Add to collection")}
           className="flex min-h-10 items-center justify-center gap-2 rounded border px-3 py-2 text-sm text-primary hover:bg-muted"
         >
           {collected ? (
@@ -42,26 +45,26 @@ export function RecordCollect({
           ) : (
             <Plus className="size-4" aria-hidden="true" />
           )}
-          <span>Collect</span>
+          <span>{t("Collect")}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent
         align="end"
         className="max-h-[var(--radix-popover-content-available-height)] w-72 max-w-[calc(100vw-2rem)] space-y-4 overflow-y-auto"
-        aria-label="Add album to collection"
+        aria-label={t("Add album to collection")}
       >
         <div>
-          <h3 className="font-display text-sm">Add to a box</h3>
+          <h3 className="font-display text-sm">{t("Add to a box")}</h3>
           <p className="mt-1 truncate text-xs text-muted-foreground">{title}</p>
         </div>
         {error && (
           <p role="alert" className="text-xs text-destructive">
-            {error}
+            {te(error)}
           </p>
         )}
         {notice && (
           <p role="status" className="text-xs text-accent">
-            {notice}
+            {t(notice)}
           </p>
         )}
         <div className="max-h-48 space-y-2 overflow-y-auto">
@@ -79,7 +82,7 @@ export function RecordCollect({
                   <span className="min-w-0 break-words">{box.name}</span>
                 </span>
                 {has ? (
-                  <Check className="size-4 shrink-0 text-primary" aria-label="In box" />
+                  <Check className="size-4 shrink-0 text-primary" aria-label={t("In box")} />
                 ) : (
                   <Plus className="size-4 shrink-0" aria-hidden="true" />
                 )}
@@ -97,8 +100,8 @@ export function RecordCollect({
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
-            aria-label="New collection box name"
-            placeholder="New box name"
+            aria-label={t("New collection box name")}
+            placeholder={t("New box name")}
             required
             className="min-h-11 min-w-0 flex-1 rounded border bg-background px-3 py-2 text-base sm:text-sm"
           />
@@ -106,7 +109,7 @@ export function RecordCollect({
             disabled={!ready || !name.trim()}
             className="rounded border border-primary px-3 text-sm text-primary disabled:opacity-40"
           >
-            Create
+            {t("Create")}
           </button>
         </form>
       </PopoverContent>

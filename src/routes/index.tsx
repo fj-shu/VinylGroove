@@ -1,10 +1,12 @@
+import { localizeMeta } from "@/lib/localization";
+import { useI18n } from "@/lib/language-context";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import hero from "@/assets/home-turntable.jpg";
 import { HomepageShelf } from "@/components/HomepageShelf";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
+  head: ({ match }) => ({
+    meta: localizeMeta(match.context.language, [
       { title: "VinylGroove — Vinyl for the digital age" },
       {
         name: "description",
@@ -17,12 +19,14 @@ export const Route = createFileRoute("/")({
         content:
           "Collect records, dig crates in shops worldwide, and play them on a real-feeling turntable.",
       },
-    ],
+    ]),
   }),
   component: Index,
 });
 
 function Index() {
+  const { t, language } = useI18n();
+
   return (
     <div className="home-page">
       <section className="home-hero" aria-labelledby="home-title">
@@ -39,11 +43,15 @@ function Index() {
         <div className="home-container home-hero-content">
           <div className="home-hero-copy">
             <h1 id="home-title">
-              <span>Your next</span> <span>record is</span> <span>waiting.</span>
+              <span>{t("Your next")}</span>
+              {language === "en" ? " " : ""}
+              <span>{t("record is")}</span>
+              {language === "en" ? " " : ""}
+              <span>{t("waiting.")}</span>
             </h1>
-            <p>Explore shops. Collect albums. Drop the needle.</p>
+            <p>{t("Explore shops. Collect albums. Drop the needle.")}</p>
             <Link to="/explore" className="home-start-digging">
-              Start digging
+              {t("Start digging")}
             </Link>
           </div>
         </div>

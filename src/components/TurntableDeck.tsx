@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { useRef, type ReactNode, type PointerEvent } from "react";
 
 export const NEEDLE_REST = 0;
@@ -43,6 +44,8 @@ export function TurntableDeck({
   onDrop,
   onDragCancel,
 }: Props) {
+  const { t } = useI18n();
+
   const deckRef = useRef<HTMLDivElement>(null);
   const activePointer = useRef<number | null>(null);
   const onRecord = angle >= NEEDLE_START;
@@ -82,7 +85,8 @@ export function TurntableDeck({
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center font-display text-[min(2.4vw,10px)] leading-tight text-cream">
                 <span className="max-w-full truncate rounded bg-background/70 px-1">{label}</span>
                 <span className="mt-1 rounded bg-background/70 px-1 text-[1.5em] font-bold">
-                  SIDE {side}
+                  {t("SIDE ")}
+                  {side}
                 </span>
               </div>
             </div>
@@ -141,14 +145,16 @@ export function TurntableDeck({
             e.preventDefault();
             onDrop(next);
           }}
-          aria-label="Tonearm — drag onto the record"
+          aria-label={t("Tonearm — drag onto the record")}
           role="slider"
           tabIndex={disabled ? -1 : 0}
           aria-disabled={disabled}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}
-          aria-valuetext={onRecord ? `${Math.round(progress * 100)}% of side ${side}` : "Needle up"}
+          aria-valuetext={
+            onRecord ? t("{0}% of side {1}", [Math.round(progress * 100), side]) : t("Needle up")
+          }
         >
           <div className="deck-arm-body absolute left-1/2 top-0 h-full w-[25%] -translate-x-1/2 rounded-full bg-cream/90" />
           <div
@@ -163,7 +169,7 @@ export function TurntableDeck({
           className="pointer-events-none absolute font-display text-[10px] uppercase tracking-widest text-cream/80"
           style={pct(315, 370, 140, 20)}
         >
-          {status}
+          {t(status)}
         </div>
       </div>
     </div>

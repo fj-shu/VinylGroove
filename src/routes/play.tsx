@@ -1,3 +1,5 @@
+import { localizeMeta } from "@/lib/localization";
+import { useI18n } from "@/lib/language-context";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { fetchCatalogAlbum, useCatalogRecords } from "@/lib/catalog-client";
 import { useCollection } from "@/lib/collection";
@@ -19,8 +21,8 @@ export const Route = createFileRoute("/play")({
   loader: async ({ deps, context }) => ({
     selected: deps.record ? await fetchCatalogAlbum(context.queryClient, deps.record) : null,
   }),
-  head: () => ({
-    meta: [
+  head: ({ match }) => ({
+    meta: localizeMeta(match.context.language, [
       { title: "Turntable — VinylGroove" },
       {
         name: "description",
@@ -31,12 +33,14 @@ export const Route = createFileRoute("/play")({
         property: "og:description",
         content: "Drop the needle, admire the sleeve and flip the record.",
       },
-    ],
+    ]),
   }),
   component: PlayPage,
 });
 
 function PlayPage() {
+  const { t } = useI18n();
+
   const { record: id, source } = Route.useSearch();
   const { boxes, ready } = useCollection();
   const { selected } = Route.useLoaderData();
@@ -52,15 +56,16 @@ function PlayPage() {
         <>
           <div className="page-heading play-heading">
             <div className="min-w-0">
-              <p className="page-eyebrow">Now on the platter</p>
+              <p className="page-eyebrow">{t("Now on the platter")}</p>
               <h1 className="page-title">{record.title}</h1>
               <p className="text-muted-foreground">
                 {record.artist} · {record.year || "—"}
-                {!isSpotifyCollectionRecord(record.id) && ` · ${record.genre}`}
+                {!isSpotifyCollectionRecord(record.id) &&
+                  ` · ${t(record.genre === "World" ? "genre.World" : record.genre)}`}
               </p>
             </div>
             {record.catalog && (
-              <nav aria-label="Audio source" className="play-source-tabs shrink-0">
+              <nav aria-label={t("Audio source")} className="play-source-tabs shrink-0">
                 {(["demo", "spotify"] as const).map((value) => (
                   <Link
                     key={value}
@@ -69,7 +74,7 @@ function PlayPage() {
                     replace
                     aria-current={audioSource === value ? "true" : undefined}
                   >
-                    {value === "spotify" ? "Spotify" : "Simulated audio"}
+                    {value === "spotify" ? "Spotify" : t("Simulated audio")}
                   </Link>
                 ))}
               </nav>
@@ -86,7 +91,7 @@ function PlayPage() {
             <SpotifyTurntable record={record} />
           ) : !record.sides.A.length && !record.sides.B.length ? (
             <p role="status" className="rounded border p-5 text-muted-foreground">
-              Refresh the album metadata before using the simulated turntable.
+              {t("Refresh the album metadata before using the simulated turntable.")}
             </p>
           ) : (
             <div className="play-layout">
@@ -98,18 +103,22 @@ function PlayPage() {
       ) : (
         <div className="mb-8">
           <h1 className="page-title">
-            {loadingLocalAlbum ? "Loading album…" : id ? "Record unavailable" : "Pick a record"}
+            {loadingLocalAlbum
+              ? t("Loading album…")
+              : id
+                ? t("Record unavailable")
+                : t("Pick a record")}
           </h1>
           <p className="text-muted-foreground">
             {loadingLocalAlbum
-              ? "Restoring your selected Spotify edition."
-              : "Choose something from your boxes to put on the turntable."}
+              ? t("Restoring your selected Spotify edition.")
+              : t("Choose something from your boxes to put on the turntable.")}
           </p>
         </div>
       )}
       {all.length > 0 && (
         <section className="play-collection-strip">
-          <h2>From your collection</h2>
+          <h2>{t("From your collection")}</h2>
           <div className="flex gap-4 overflow-x-auto pb-4">
             {all.map((rid) => (
               <Link

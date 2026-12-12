@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { useId, useState, type ReactNode } from "react";
 import type { ExplorationMap } from "@/lib/exploration-map";
 
@@ -13,6 +14,8 @@ type Props = {
 };
 
 export function RegionalMap({ map, name, level, destinations, selected, onPick, children }: Props) {
+  const { t } = useI18n();
+
   const id = useId().replace(/:/g, "");
   const [hovered, setHovered] = useState<string | null>(null);
   const active = hovered ?? selected;
@@ -24,7 +27,7 @@ export function RegionalMap({ map, name, level, destinations, selected, onPick, 
           viewBox="0 0 1000 600"
           className="block w-full"
           role="group"
-          aria-label={`${name} map — choose a ${level}`}
+          aria-label={t("{0} map — choose a {1}", [t(name), t(level)])}
         >
           <defs>
             <radialGradient id={`${id}-sea`} cx="50%" cy="40%" r="75%">
@@ -69,7 +72,7 @@ export function RegionalMap({ map, name, level, destinations, selected, onPick, 
                   key={location.id}
                   role="button"
                   tabIndex={0}
-                  aria-label={destination.name}
+                  aria-label={t(destination.name)}
                   aria-pressed={selected === location.id}
                   className="group cursor-pointer outline-none"
                   onMouseEnter={() => setHovered(location.id)}
@@ -84,7 +87,7 @@ export function RegionalMap({ map, name, level, destinations, selected, onPick, 
                     }
                   }}
                 >
-                  <title>{`${destination.name} · ${destination.detail}`}</title>
+                  <title>{`${t(destination.name)} · ${t(destination.detail)}`}</title>
                   {location.d && (
                     <path
                       d={location.d}
@@ -102,7 +105,10 @@ export function RegionalMap({ map, name, level, destinations, selected, onPick, 
             const destination = destinations.find((d) => d.id === location.id);
             if (!destination) return null;
             const highlighted = active === location.id;
-            const width = destination.name.length * 9.4 + 18;
+            const width = Array.from(t(destination.name)).reduce(
+              (sum, char) => sum + (char.codePointAt(0)! > 127 ? 16 : 9.4),
+              18,
+            );
             const [x, y] = location.point;
             const [lx, ly] = location.label;
             return (
@@ -126,7 +132,7 @@ export function RegionalMap({ map, name, level, destinations, selected, onPick, 
                 onMouseLeave={() => setHovered(null)}
                 onClick={() => onPick(location.id)}
               >
-                <title>{`${destination.name} · ${destination.detail}`}</title>
+                <title>{`${t(destination.name)} · ${t(destination.detail)}`}</title>
                 <path
                   d={`M${x},${y}L${lx},${ly - 7}`}
                   fill="none"
@@ -156,7 +162,7 @@ export function RegionalMap({ map, name, level, destinations, selected, onPick, 
                   textAnchor={location.anchor}
                   className={`pointer-events-none font-display text-[16px] font-bold ${highlighted ? "fill-accent" : "fill-cream"}`}
                 >
-                  {destination.name}
+                  {t(destination.name)}
                 </text>
               </g>
             );
@@ -165,15 +171,15 @@ export function RegionalMap({ map, name, level, destinations, selected, onPick, 
         <div className="atlas-map-caption">
           <span className="h-2 w-2 shrink-0 rounded-full bg-copper" />
           {level === "country"
-            ? "Highlighted countries have record shops to explore."
-            : "Pick a city to discover its record shops."}
+            ? t("Highlighted countries have record shops to explore.")
+            : t("Pick a city to discover its record shops.")}
         </div>
       </div>
       <div
         className="atlas-sidebar"
-        aria-label={`${level === "country" ? "Countries" : "Cities"} in ${name}`}
+        aria-label={t("{0} in {1}", [t(level === "country" ? "Countries" : "Cities"), t(name)])}
       >
-        <h2>{level === "country" ? "Choose a country" : "Choose a city"}</h2>
+        <h2>{level === "country" ? t("Choose a country") : t("Choose a city")}</h2>
         <div className="atlas-destinations" data-level={level}>
           {destinations.map((destination) => (
             <button
@@ -186,8 +192,8 @@ export function RegionalMap({ map, name, level, destinations, selected, onPick, 
               aria-pressed={selected === destination.id}
               className="atlas-destination"
             >
-              <strong>{destination.name}</strong>
-              <small>{destination.detail}</small>
+              <strong>{t(destination.name)}</strong>
+              <small>{t(destination.detail)}</small>
             </button>
           ))}
         </div>

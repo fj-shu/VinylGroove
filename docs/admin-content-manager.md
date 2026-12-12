@@ -29,7 +29,7 @@ npm install
 npm run dev -- --host 127.0.0.1 --port 8080
 ```
 
-6. 打开 `http://127.0.0.1:8080/admin/login` 登录。第一次进入后台时，会自动初始化现有 48 座城市及 DragonGroove 的 19 张专辑，并保留原有 ID。初始化可安全重试，不会覆盖你后来修改的店铺。
+6. 打开 `http://127.0.0.1:8080/admin/login` 登录。第一次进入后台时，会自动初始化现有 48 座城市及 DragonGroove 内置的 20 张专辑，并保留原有 ID。初始化可安全重试，不会覆盖你后来修改的店铺。已初始化的目录可通过 [《大熱》替换命令](dragon-groove-catalog.md#updating-an-initialized-supabase-catalog) 更新，需要验证管理员身份；该命令按用户要求移除《風繼續吹》。
 
 真实凭据必须由项目所有者配置。没有配置时，登录页展示具体缺少哪些变量，所有管理写入关闭，原有公开演示仍可使用。真实 Supabase 的迁移、身份服务和 Discogs 请求需要在配置完成后验收。
 

@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { Link, useBlocker, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -16,6 +17,8 @@ import { useAdminAlbums } from "./admin-data";
 import { adminButton, adminInput, adminSecondary } from "./AdminShell";
 
 export function AdminShopList() {
+  const { t, te } = useI18n();
+
   const queryClient = useQueryClient();
   const shops = useQuery({
     queryKey: ["admin", "shops"],
@@ -27,22 +30,22 @@ export function AdminShopList() {
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Your curated shops</h1>
+          <h1 className="text-3xl font-bold">{t("Your curated shops")}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Edit privately, preview, then publish to Explore.
+            {t("Edit privately, preview, then publish to Explore.")}
           </p>
         </div>
         <Link to="/admin/shops/$shopId" params={{ shopId: "new" }} className={adminButton}>
-          Create shop
+          {t("Create shop")}
         </Link>
       </div>
       {error && (
         <p role="alert" className="text-destructive">
-          {error}
+          {te(error)}
         </p>
       )}
-      {shops.isLoading && <p role="status">Loading shops…</p>}
-      {shops.error && <p role="alert">{shops.error.message}</p>}
+      {shops.isLoading && <p role="status">{t("Loading shops…")}</p>}
+      {shops.error && <p role="alert">{te(shops.error.message)}</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         {shops.data?.map((shop) => {
           const city = CATALOG_CITIES.find((c) => c.id === shop.draft.cityId);
@@ -50,14 +53,14 @@ export function AdminShopList() {
             <article key={shop.id} className="space-y-3 rounded border bg-card p-5">
               <h2 className="text-xl font-bold">{shop.draft.name}</h2>
               <p className="text-sm text-muted-foreground">
-                {city?.name}, {city?.country} · {shop.draft.entries.length} albums
+                {t(city?.name)}, {t(city?.country)} · {shop.draft.entries.length} {t(" albums")}
               </p>
               <p className="font-display text-xs text-primary">
                 {shop.archived
-                  ? "Archived"
+                  ? t("Archived")
                   : shop.published
-                    ? "Published · draft changes stay private"
-                    : "Draft · not visible to visitors"}
+                    ? t("Published · draft changes stay private")
+                    : t("Draft · not visible to visitors")}
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link
@@ -65,7 +68,7 @@ export function AdminShopList() {
                   params={{ shopId: shop.id }}
                   className={adminSecondary}
                 >
-                  Edit shop
+                  {t("Edit shop")}
                 </Link>
                 {shop.published && !shop.archived && (
                   <Link
@@ -73,7 +76,7 @@ export function AdminShopList() {
                     params={{ storeId: shop.id }}
                     className={adminSecondary}
                   >
-                    View published
+                    {t("View published")}
                   </Link>
                 )}
                 {shop.published && !shop.archived && (
@@ -83,7 +86,7 @@ export function AdminShopList() {
                     onClick={async () => {
                       if (
                         !window.confirm(
-                          "Archive this shop? Existing collections will remain available.",
+                          t("Archive this shop? Existing collections will remain available."),
                         )
                       )
                         return;
@@ -99,7 +102,7 @@ export function AdminShopList() {
                       }
                     }}
                   >
-                    Archive
+                    {t("Archive")}
                   </button>
                 )}
               </div>
@@ -112,6 +115,8 @@ export function AdminShopList() {
 }
 
 export function AdminShopEditor({ id }: { id: string }) {
+  const { t, te } = useI18n();
+
   const isNew = id === "new",
     queryClient = useQueryClient(),
     navigate = useNavigate(),
@@ -140,7 +145,7 @@ export function AdminShopEditor({ id }: { id: string }) {
   useBlocker({
     shouldBlockFn: () =>
       dirtyRef.current &&
-      !window.confirm("Discard unsaved shop changes? Save the draft to keep them."),
+      !window.confirm(t("Discard unsaved shop changes? Save the draft to keep them.")),
     enableBeforeUnload: () => dirtyRef.current,
   });
   useEffect(() => {
@@ -208,23 +213,24 @@ export function AdminShopEditor({ id }: { id: string }) {
     [entries[index], entries[index + delta]] = [entries[index + delta]!, entries[index]!];
     edit({ entries });
   };
-  if (existing.isLoading && !isNew) return <p role="status">Loading shop draft…</p>;
-  if (existing.error) return <p role="alert">{existing.error.message}</p>;
+  if (existing.isLoading && !isNew) return <p role="status">{t("Loading shop draft…")}</p>;
+  if (existing.error) return <p role="alert">{te(existing.error.message)}</p>;
   return (
     <section className="min-w-0 space-y-7">
       <div>
         <Link to="/admin/shops" className="text-sm text-muted-foreground underline">
-          ← All shops
+          {t("← All shops")}
         </Link>
-        <h1 className="mt-3 text-3xl font-bold">{isNew ? "Create a shop" : draft.name}</h1>
+        <h1 className="mt-3 text-3xl font-bold">{isNew ? t("Create a shop") : draft.name}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Virtual shop · {dirty ? "Unsaved changes" : "Draft editor"}. Save or preview before
-          leaving this page.
+          {t("Virtual shop · ")}
+          {dirty ? t("Unsaved changes") : t("Draft editor")}
+          {t(". Save or preview before leaving this page.")}
         </p>
       </div>
       <div className="grid gap-5 rounded border bg-card p-5 sm:grid-cols-2">
         <label className="space-y-2 text-sm">
-          <span>Shop name</span>
+          <span>{t("Shop name")}</span>
           <input
             value={draft.name}
             onChange={(e) => edit({ name: e.target.value })}
@@ -233,7 +239,7 @@ export function AdminShopEditor({ id }: { id: string }) {
           />
         </label>
         <label className="space-y-2 text-sm">
-          <span>City</span>
+          <span>{t("City")}</span>
           <select
             value={draft.cityId}
             onChange={(e) => edit({ cityId: e.target.value })}
@@ -241,13 +247,13 @@ export function AdminShopEditor({ id }: { id: string }) {
           >
             {CATALOG_CITIES.map((city) => (
               <option key={city.id} value={city.id}>
-                {city.country} · {city.name}
+                {t(city.country)} · {t(city.name)}
               </option>
             ))}
           </select>
         </label>
         <label className="space-y-2 text-sm sm:col-span-2">
-          <span>Shop introduction</span>
+          <span>{t("Shop introduction")}</span>
           <textarea
             value={draft.description}
             onChange={(e) => edit({ description: e.target.value })}
@@ -257,7 +263,7 @@ export function AdminShopEditor({ id }: { id: string }) {
           />
         </label>
         <fieldset className="sm:col-span-2">
-          <legend className="mb-3 text-sm">Genre crates</legend>
+          <legend className="mb-3 text-sm">{t("Genre crates")}</legend>
           <div className="flex flex-wrap gap-3">
             {CATALOG_GENRES.map((genre) => (
               <label key={genre} className="flex items-center gap-2 text-sm">
@@ -278,16 +284,19 @@ export function AdminShopEditor({ id }: { id: string }) {
                     });
                   }}
                 />
-                {genre}
+                {t(genre === "World" ? "genre.World" : genre)}
               </label>
             ))}
           </div>
         </fieldset>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">Albums in this shop · {draft.entries.length}</h2>
+        <h2 className="text-xl font-bold">
+          {t("Albums in this shop · ")}
+          {draft.entries.length}
+        </h2>
         <button onClick={() => setAdding((v) => !v)} className={adminSecondary}>
-          {adding ? "Close album picker" : "Add albums"}
+          {adding ? t("Close album picker") : t("Add albums")}
         </button>
       </div>
       {adding && (
@@ -297,7 +306,7 @@ export function AdminShopEditor({ id }: { id: string }) {
       )}
       {!draft.entries.length && (
         <p className="text-sm text-muted-foreground">
-          Add albums from the shared library, or import a new album from Discogs.
+          {t("Add albums from the shared library, or import a new album from Discogs.")}
         </p>
       )}
       <ol className="space-y-3">
@@ -315,14 +324,14 @@ export function AdminShopEditor({ id }: { id: string }) {
                 <p className="text-sm text-muted-foreground">
                   {album?.metadata?.artist} ·{" "}
                   {album?.spotify?.status === "confirmed"
-                    ? "Spotify confirmed"
-                    : "Spotify not confirmed; simulation remains available"}
+                    ? t("Spotify confirmed")
+                    : t("Spotify not confirmed; simulation remains available")}
                 </p>
               </div>
               <label className="space-y-1 text-xs">
-                <span>Crate</span>
+                <span>{t("Crate")}</span>
                 <select
-                  aria-label={`Crate for album ${index + 1}`}
+                  aria-label={t("Crate for album {0}", [index + 1])}
                   value={entry.genre}
                   className={adminInput}
                   onChange={(e) =>
@@ -336,14 +345,16 @@ export function AdminShopEditor({ id }: { id: string }) {
                   }
                 >
                   {draft.genres.map((genre) => (
-                    <option key={genre}>{genre}</option>
+                    <option key={genre} value={genre}>
+                      {t(genre === "World" ? "genre.World" : genre)}
+                    </option>
                   ))}
                 </select>
               </label>
               <label className="space-y-1 text-xs sm:col-span-2">
-                <span>Curator note</span>
+                <span>{t("Curator note")}</span>
                 <input
-                  aria-label={`Curator note for album ${index + 1}`}
+                  aria-label={t("Curator note for album {0}", [index + 1])}
                   className={adminInput}
                   value={entry.note}
                   maxLength={1000}
@@ -362,20 +373,20 @@ export function AdminShopEditor({ id }: { id: string }) {
                   className="text-primary underline disabled:opacity-40"
                   onClick={() => move(index, -1)}
                 >
-                  Move up
+                  {t("Move up")}
                 </button>
                 <button
                   disabled={index === draft.entries.length - 1}
                   className="text-primary underline disabled:opacity-40"
                   onClick={() => move(index, 1)}
                 >
-                  Move down
+                  {t("Move down")}
                 </button>
                 <button
                   className="text-muted-foreground underline"
                   onClick={() => edit({ entries: draft.entries.filter((_, i) => i !== index) })}
                 >
-                  Remove from shop
+                  {t("Remove from shop")}
                 </button>
               </div>
             </li>
@@ -384,27 +395,27 @@ export function AdminShopEditor({ id }: { id: string }) {
       </ol>
       {error && (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {te(error)}
         </p>
       )}
       {notice && (
         <p role="status" className="text-sm text-primary">
-          {notice}
+          {t(notice)}
         </p>
       )}
       <div className="sticky bottom-0 flex flex-wrap gap-3 rounded border bg-background/95 p-4 backdrop-blur">
         <button disabled={busy} onClick={() => void save("save")} className={adminSecondary}>
-          Save draft
+          {t("Save draft")}
         </button>
         <button disabled={busy} onClick={() => void save("preview")} className={adminSecondary}>
-          Save & preview
+          {t("Save & preview")}
         </button>
         <button
           disabled={busy || !draft.entries.length}
           onClick={() => void save("publish")}
           className={adminButton}
         >
-          {busy ? "Saving…" : "Save & publish"}
+          {busy ? t("Saving…") : t("Save & publish")}
         </button>
       </div>
     </section>

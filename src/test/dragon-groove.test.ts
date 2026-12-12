@@ -12,7 +12,7 @@ describe("DragonGroove catalog", () => {
       name: "DragonGroove",
       city: "Tokyo",
       country: "Japan",
-      recordCount: 19,
+      recordCount: 20,
     });
     expect(
       hash(JSON.stringify(stores.filter((store) => store.id !== DRAGON_GROOVE_STORE_ID))),
@@ -22,15 +22,45 @@ describe("DragonGroove catalog", () => {
     );
   });
 
-  it("contains the 19 requested albums exactly once across its genre crates", () => {
+  it("contains the 20 curated albums exactly once across its genre crates", () => {
     const store = findStore(DRAGON_GROOVE_STORE_ID)!;
     const records = store.genres.flatMap((genre) => storeCrate(store.id, genre));
-    expect(records).toHaveLength(19);
-    expect(new Set(records.map((record) => record.id)).size).toBe(19);
+    expect(records).toHaveLength(20);
+    expect(new Set(records.map((record) => record.id)).size).toBe(20);
     expect(records.map((record) => record.title).sort()).toEqual(
       DRAGON_GROOVE_ALBUMS.map((album) => album.title).sort(),
     );
     expect(storeCrate(store.id, "Ambient")).toEqual([]);
+  });
+
+  it("appends Leslie Cheung's Greatest Heat album to Rock without moving the existing record", () => {
+    const records = storeCrate(DRAGON_GROOVE_STORE_ID, "Rock");
+    expect(records.map((record) => record.id)).toEqual([
+      "dragongroove.norman-fucking-rockwell",
+      "dragongroove.greatest-heat",
+    ]);
+    const record = records[1]!;
+    expect(record).toMatchObject({
+      title: "大熱",
+      artist: "張國榮",
+      year: 2000,
+      genre: "Rock",
+    });
+    expect([...record.sides.A, ...record.sides.B].map((track) => track.title)).toEqual([
+      "我",
+      "大熱",
+      "侯斯頓之戀",
+      "身邊有人",
+      "奇蹟",
+      "Don't Lie To Me",
+      "午後紅茶",
+      "沒有愛",
+      "願你決定",
+      "沒有煙總有花",
+      "發燒 (國語)",
+      "我 (國語)",
+    ]);
+    expect(DRAGON_GROOVE_ALBUMS.some((album) => album.key === "feng-ji-xu-chui")).toBe(false);
   });
 
   it.each(DRAGON_GROOVE_ALBUMS)(

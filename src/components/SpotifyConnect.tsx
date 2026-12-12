@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { useRef, useState, type FormEvent } from "react";
 import { Copy, Headphones, LoaderCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
@@ -21,6 +22,8 @@ export function SpotifyConnect({
   recordId,
   onConnect,
 }: SpotifyConnectProps) {
+  const { t, te } = useI18n();
+
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [premiumQuestionOpen, setPremiumQuestionOpen] = useState(false);
@@ -72,7 +75,7 @@ export function SpotifyConnect({
     <div className="spotify-connect mx-auto max-w-md space-y-6 rounded-xl border bg-card p-6 shadow-record sm:p-8">
       <div className="space-y-2 text-center">
         <Headphones className="mx-auto mb-4 size-8 text-primary" aria-hidden="true" />
-        <Heading className="text-2xl font-bold">Play with Spotify</Heading>
+        <Heading className="text-2xl font-bold">{t("Play with Spotify")}</Heading>
       </div>
       <Dialog open={premiumQuestionOpen} onOpenChange={setPremiumQuestionOpen}>
         <DialogContent
@@ -85,10 +88,10 @@ export function SpotifyConnect({
           }}
         >
           <DialogTitle className="pr-5 font-display text-xl leading-snug">
-            Do you have Spotify Premium?
+            {t("Do you have Spotify Premium?")}
           </DialogTitle>
           <DialogDescription className="leading-relaxed">
-            Choose Spotify playback or try simulated audio.
+            {t("Choose Spotify playback or try simulated audio.")}
           </DialogDescription>
           <div className="mt-2 flex flex-col gap-3">
             <button
@@ -97,13 +100,13 @@ export function SpotifyConnect({
               onClick={() => void connect()}
               className="min-h-12 rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:opacity-50"
             >
-              Yes, connect Spotify
+              {t("Yes, connect Spotify")}
             </button>
             <a
               href={demoUrl}
               className="flex min-h-12 items-center justify-center rounded-lg border px-4 py-3 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             >
-              No, try simulated audio
+              {t("No, try simulated audio")}
             </a>
           </div>
         </DialogContent>
@@ -111,12 +114,12 @@ export function SpotifyConnect({
       <form onSubmit={askAboutPremium} className="space-y-4" aria-busy={connecting}>
         {environmentIssue && (
           <div role="alert" className="space-y-2 rounded-lg border border-primary/40 p-3 text-sm">
-            <p>{environmentIssue}</p>
+            <p>{te(environmentIssue)}</p>
             <a
               href={localAddress}
               className="inline-flex min-h-10 items-center text-primary underline underline-offset-4"
             >
-              Open local version
+              {t("Open local version")}
             </a>
           </div>
         )}
@@ -125,7 +128,7 @@ export function SpotifyConnect({
             role="alert"
             className="rounded-md border border-destructive/40 p-3 text-sm text-destructive"
           >
-            {error}
+            {te(error)}
           </p>
         )}
         <button
@@ -136,13 +139,13 @@ export function SpotifyConnect({
           {connecting && (
             <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
           )}
-          {connecting ? "Connecting…" : error ? "Try again" : "Connect Spotify"}
+          {connecting ? t("Connecting…") : error ? t("Try again") : t("Connect Spotify")}
         </button>
         {!environmentIssue && (
           <>
             {!validClientId && (
               <p className="text-center text-xs text-muted-foreground">
-                Ask the app owner for a Client ID.
+                {t("Ask the app owner for a Client ID.")}
               </p>
             )}
             <details
@@ -151,12 +154,12 @@ export function SpotifyConnect({
               className="text-sm"
             >
               <summary className="flex min-h-10 cursor-pointer items-center text-muted-foreground underline underline-offset-4 focus-visible:outline-primary">
-                {validClientId ? "Connection settings" : "Set up Spotify"}
+                {validClientId ? t("Connection settings") : t("Set up Spotify")}
               </summary>
               <div className="mt-3 space-y-4 rounded-lg border p-4">
                 <div className="space-y-2">
                   <label htmlFor="spotify-client-id" className="block font-medium">
-                    Spotify Client ID
+                    {t("Spotify Client ID")}
                   </label>
                   <input
                     ref={input}
@@ -168,7 +171,7 @@ export function SpotifyConnect({
                       setError("");
                     }}
                     onBlur={() => setTouched(true)}
-                    placeholder="Paste Client ID"
+                    placeholder={t("Paste Client ID")}
                     autoComplete="off"
                     autoCapitalize="none"
                     spellCheck={false}
@@ -180,33 +183,33 @@ export function SpotifyConnect({
                   />
                   {invalidClientId ? (
                     <p id="spotify-client-id-error" className="text-xs text-destructive">
-                      Enter the 32-character Client ID.
+                      {t("Enter the 32-character Client ID.")}
                     </p>
                   ) : (
                     <p id="spotify-client-id-help" className="text-xs text-muted-foreground">
-                      Use the Client ID, never a Client Secret.
+                      {t("Use the Client ID, never a Client Secret.")}
                     </p>
                   )}
                 </div>
                 <details className="text-xs text-muted-foreground">
                   <summary className="flex min-h-10 cursor-pointer items-center text-primary">
-                    App owner setup
+                    {t("App owner setup")}
                   </summary>
                   <ol className="mt-2 list-decimal space-y-3 pl-5 leading-relaxed">
                     <li>
-                      Enable Web API and Web Playback SDK in the{" "}
+                      {t("Enable Web API and Web Playback SDK in the")}{" "}
                       <a
                         href="https://developer.spotify.com/dashboard"
                         target="_blank"
                         rel="noreferrer"
                         className="text-primary underline"
                       >
-                        Spotify Dashboard
+                        {t("Spotify Dashboard")}
                       </a>
                       .
                     </li>
                     <li>
-                      Add this Redirect URI:
+                      {t("Add this Redirect URI:")}
                       <code className="mt-2 block select-all break-all rounded bg-background p-2 text-foreground">
                         {redirect}
                       </code>
@@ -226,13 +229,13 @@ export function SpotifyConnect({
                         }}
                       >
                         <Copy className="size-3" aria-hidden="true" />
-                        {copied ? "Copied" : "Copy redirect URI"}
+                        {copied ? t("Copied") : t("Copy redirect URI")}
                       </button>
                       {(copyHint || copied) && (
-                        <p role="status">{copyHint || "Redirect URI copied."}</p>
+                        <p role="status">{copyHint || t("Redirect URI copied.")}</p>
                       )}
                     </li>
-                    <li>Add listeners in Users Management.</li>
+                    <li>{t("Add listeners in Users Management.")}</li>
                   </ol>
                 </details>
               </div>
@@ -245,7 +248,7 @@ export function SpotifyConnect({
           href={demoUrl}
           className="inline-flex min-h-10 items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-primary"
         >
-          Try simulated audio
+          {t("Try simulated audio")}
         </a>
       </div>
     </div>

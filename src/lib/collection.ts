@@ -23,9 +23,15 @@ export function migrateStarterCollection(saved: Box[]): Box[] {
     box.id === "first"
       ? {
           ...box,
-          recordIds: [...new Set(box.recordIds.map((id) => STARTER_REPLACEMENTS[id] ?? id))],
+          recordIds: [
+            ...new Set(
+              box.recordIds
+                .filter((id) => id !== "dragongroove.feng-ji-xu-chui")
+                .map((id) => STARTER_REPLACEMENTS[id] ?? id),
+            ),
+          ],
         }
-      : box,
+      : { ...box, recordIds: box.recordIds.filter((id) => id !== "dragongroove.feng-ji-xu-chui") },
   );
 }
 

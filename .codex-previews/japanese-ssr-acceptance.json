@@ -1,0 +1,28 @@
+{
+  "checks": [
+    {
+      "language": "ja",
+      "htmlLanguage": true,
+      "expectedHeadline": true,
+      "otherLanguageAbsent": true
+    },
+    {
+      "language": "en",
+      "htmlLanguage": true,
+      "expectedHeadline": true,
+      "otherLanguageAbsent": true
+    },
+    {
+      "language": "ja",
+      "htmlLanguage": true,
+      "expectedHeadline": true,
+      "otherLanguageAbsent": true
+    },
+    {
+      "language": "en",
+      "htmlLanguage": true,
+      "expectedHeadline": true,
+      "otherLanguageAbsent": true
+    }
+  ]
+}

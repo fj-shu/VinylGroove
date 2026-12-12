@@ -1,23 +1,8 @@
+import { spotifyAccessEmail } from "@/lib/access-email";
+import { useI18n } from "@/lib/language-context";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, ChevronDown, Copy, Mail } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
-
-const recipient = "fj.shu@outlook.com";
-const subject = "VinylGroove Spotify Access Request";
-const body = [
-  "Hi,",
-  "",
-  "I'd like to request Spotify playback access for VinylGroove.",
-  "",
-  "Spotify account email: [Enter the email linked to your Spotify account]",
-  "",
-  "Thank you!",
-].join("\r\n");
-const encodedSubject = encodeURIComponent(subject);
-const encodedBody = encodeURIComponent(body);
-const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipient)}&su=${encodedSubject}&body=${encodedBody}`;
-const outlookUrl = `https://outlook.live.com/mail/0/deeplink/compose?prompt=select_account&to=${encodeURIComponent(recipient)}&subject=${encodedSubject}&body=${encodedBody}`;
-const requestText = `To: ${recipient}\r\nSubject: ${subject}\r\n\r\n${body}`;
 
 export function SpotifyAccessDialog({
   open,
@@ -26,6 +11,9 @@ export function SpotifyAccessDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t, language } = useI18n();
+  const { recipient, gmailUrl, outlookUrl, requestText } = spotifyAccessEmail(language);
+
   const [emailOptionsOpen, setEmailOptionsOpen] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const manualCopy = useRef<HTMLTextAreaElement>(null);
@@ -70,16 +58,18 @@ export function SpotifyAccessDialog({
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 ring-1 ring-primary/20">
             <Mail className="size-5" aria-hidden="true" />
           </span>
-          <p className="font-display text-[11px] uppercase tracking-[0.18em]">Spotify playback</p>
+          <p className="font-display text-[11px] uppercase tracking-[0.18em]">
+            {t("Spotify playback")}
+          </p>
         </div>
         <DialogTitle className="pr-4 font-display text-[22px] leading-snug tracking-tight sm:text-2xl">
-          Request Spotify access
+          {t("Request Spotify access")}
         </DialogTitle>
         <DialogDescription className="mt-3 text-sm leading-6">
-          Due to Spotify SDK limitation, you need to be invited to use this app.
+          {t("Due to Spotify SDK limitation, you need to be invited to use this app.")}
         </DialogDescription>
 
-        <ol className="my-6 space-y-5" aria-label="How to request access">
+        <ol className="my-6 space-y-5" aria-label={t("How to request access")}>
           <li className="flex gap-3">
             <span
               className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/5 font-display text-xs text-primary"
@@ -88,9 +78,11 @@ export function SpotifyAccessDialog({
               1
             </span>
             <div>
-              <p className="text-sm font-medium">Send your Spotify Email to the Developer.</p>
+              <p className="text-sm font-medium">
+                {t("Send your Spotify Email to the Developer.")}
+              </p>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Use the email linked to your Spotify account.
+                {t("Use the email linked to your Spotify account.")}
               </p>
             </div>
           </li>
@@ -102,9 +94,9 @@ export function SpotifyAccessDialog({
               2
             </span>
             <div>
-              <p className="text-sm font-medium">Wait for confirmation</p>
+              <p className="text-sm font-medium">{t("Wait for confirmation")}</p>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                We'll email you when access is ready.
+                {t("We'll email you when access is ready.")}
               </p>
             </div>
           </li>
@@ -115,12 +107,14 @@ export function SpotifyAccessDialog({
             >
               3
             </span>
-            <p className="text-sm font-medium">Refresh this Page after receiving confirmation.</p>
+            <p className="text-sm font-medium">
+              {t("Refresh this Page after receiving confirmation.")}
+            </p>
           </li>
         </ol>
 
         <div className="rounded-xl border border-primary/15 bg-background/40 px-4 py-3">
-          <p className="text-xs text-muted-foreground">Developer email</p>
+          <p className="text-xs text-muted-foreground">{t("Developer email")}</p>
           <p className="mt-1 select-all break-all text-sm font-medium">{recipient}</p>
         </div>
 
@@ -134,7 +128,7 @@ export function SpotifyAccessDialog({
               className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-3 py-3 text-sm font-medium text-primary-foreground shadow-sm transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
             >
               <Mail className="hidden size-4 shrink-0 sm:block" aria-hidden="true" />
-              Email developer
+              {t("Email developer")}
               <ChevronDown
                 className={`size-4 shrink-0 transition-transform ${emailOptionsOpen ? "rotate-180" : ""}`}
                 aria-hidden="true"
@@ -142,7 +136,7 @@ export function SpotifyAccessDialog({
             </button>
             <DialogClose asChild>
               <button className="min-h-12 rounded-lg border border-border px-4 py-3 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground">
-                Close
+                {t("Close")}
               </button>
             </DialogClose>
           </div>
@@ -151,10 +145,12 @@ export function SpotifyAccessDialog({
             <div
               id="spotify-email-options"
               role="region"
-              aria-label="Choose email app"
+              aria-label={t("Choose email app")}
               className="space-y-3 rounded-xl border bg-background/30 p-3"
             >
-              <p className="text-xs font-medium text-muted-foreground">Choose your email app</p>
+              <p className="text-xs font-medium text-muted-foreground">
+                {t("Choose your email app")}
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { label: "Gmail", url: gmailUrl },
@@ -185,19 +181,19 @@ export function SpotifyAccessDialog({
             ) : (
               <Copy className="size-3.5" aria-hidden="true" />
             )}
-            {copyState === "copied" ? "Copied request" : "Copy request"}
+            {copyState === "copied" ? t("Copied request") : t("Copy request")}
           </button>
           {copyState !== "idle" && (
             <p role="status" className="text-xs leading-relaxed text-muted-foreground">
               {copyState === "copied"
-                ? "Paste it into any email app, then add your Spotify email."
-                : "Select and copy the message below."}
+                ? t("Paste it into any email app, then add your Spotify email.")
+                : t("Select and copy the message below.")}
             </p>
           )}
           {copyState === "manual" && (
             <textarea
               ref={manualCopy}
-              aria-label="Email request"
+              aria-label={t("Email request")}
               readOnly
               value={requestText}
               rows={7}

@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
@@ -20,6 +21,8 @@ function useAdminSession() {
   });
 }
 export function AdminLoginPage() {
+  const { t, te } = useI18n();
+
   const session = useAdminSession();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -37,34 +40,39 @@ export function AdminLoginPage() {
   );
   return (
     <div className="mx-auto max-w-xl px-4 py-12">
-      <p className="font-display text-xs uppercase text-primary">Content manager</p>
-      <h1 className="mt-2 text-3xl font-bold">Administrator sign in</h1>
+      <p className="font-display text-xs uppercase text-primary">{t("Content manager")}</p>
+      <h1 className="mt-2 text-3xl font-bold">{t("Administrator sign in")}</h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        Your private content manager. This login is separate from Spotify playback.
+        {t("Your private content manager. This login is separate from Spotify playback.")}
       </p>
       {session.isLoading ? (
         <p role="status" className="mt-6">
-          Checking configuration…
+          {t("Checking configuration…")}
         </p>
       ) : session.error ? (
         <p role="alert" className="mt-6 text-destructive">
-          {session.error.message}
+          {te(session.error.message)}
         </p>
       ) : !session.data?.configured ? (
         <section className="mt-6 space-y-4 rounded border bg-card p-5">
-          <h2 className="font-display text-lg">Finish the server setup</h2>
+          <h2 className="font-display text-lg">{t("Finish the server setup")}</h2>
           <p className="text-sm text-muted-foreground">
-            The public demo remains available. Admin writes are disabled until the database and
-            owner account are configured.
+            {t(
+              "The public demo remains available. Admin writes are disabled until the database and owner account are configured.",
+            )}
           </p>
           <ol className="list-decimal space-y-3 pl-5 text-sm">
-            <li>Create a Supabase project and an email/password user. Disable public sign-ups.</li>
             <li>
-              Run <code className="break-all">supabase/migrations/202611070001_catalog.sql</code> in
-              its SQL editor.
+              {t("Create a Supabase project and an email/password user. Disable public sign-ups.")}
             </li>
             <li>
-              Set the missing server variables in <code>.env.local</code>:
+              {t("Run ")}
+              <code className="break-all">supabase/migrations/202611070001_catalog.sql</code>{" "}
+              {t(" in its SQL editor.")}
+            </li>
+            <li>
+              {t("Set the missing server variables in ")}
+              <code>.env.local</code>:
               <ul className="mt-2 list-disc pl-5">
                 {session.data?.missing.map((key) => (
                   <li key={key}>
@@ -74,27 +82,33 @@ export function AdminLoginPage() {
               </ul>
             </li>
             <li>
-              Set <code>DISCOGS_TOKEN</code> for metadata import, then restart the app.
+              {t("Set ")}
+              <code>DISCOGS_TOKEN</code> {t(" for metadata import, then restart the app.")}
             </li>
           </ol>
           <p className="text-xs text-muted-foreground">
-            Detailed setup: docs/admin-content-manager.md. Never put a service-role key or Discogs
-            token in a VITE_ variable.
+            {t(
+              "Detailed setup: docs/admin-content-manager.md. Never put a service-role key or Discogs token in a VITE_ variable.",
+            )}
           </p>
           <button className={adminSecondary} onClick={() => void session.refetch()}>
-            Check again
+            {t("Check again")}
           </button>
         </section>
       ) : !secureLogin ? (
         <p role="alert" className="mt-6 rounded border p-5">
-          Open this content manager directly using HTTPS, or use 127.0.0.1 on the computer running
-          the app, before entering administrator credentials.
+          {t(
+            "Open this content manager directly using HTTPS, or use 127.0.0.1 on the computer running the app, before entering administrator credentials.",
+          )}
         </p>
       ) : session.data.authenticated ? (
         <div className="mt-8">
-          <p className="mb-4 text-sm">Signed in as {session.data.email}</p>
+          <p className="mb-4 text-sm">
+            {t("Signed in as ")}
+            {session.data.email}
+          </p>
           <Link to="/admin/shops" className={adminButton}>
-            Open content manager
+            {t("Open content manager")}
           </Link>
         </div>
       ) : (
@@ -117,7 +131,7 @@ export function AdminLoginPage() {
           }}
         >
           <label className="block space-y-2 text-sm">
-            <span>Email</span>
+            <span>{t("Email")}</span>
             <input
               required
               type="email"
@@ -128,7 +142,7 @@ export function AdminLoginPage() {
             />
           </label>
           <label className="block space-y-2 text-sm">
-            <span>Password</span>
+            <span>{t("Password")}</span>
             <input
               required
               type="password"
@@ -139,11 +153,11 @@ export function AdminLoginPage() {
             />
           </label>
           <button disabled={busy} className={adminButton}>
-            {busy ? "Signing in…" : "Sign in"}
+            {busy ? t("Signing in…") : t("Sign in")}
           </button>
           {error && (
             <p role="alert" className="text-sm text-destructive">
-              {error}
+              {te(error)}
             </p>
           )}
         </form>
@@ -152,6 +166,8 @@ export function AdminLoginPage() {
   );
 }
 export function AdminShell({ children }: { children: ReactNode }) {
+  const { t, te } = useI18n();
+
   const session = useAdminSession(),
     queryClient = useQueryClient(),
     navigate = useNavigate();
@@ -174,25 +190,25 @@ export function AdminShell({ children }: { children: ReactNode }) {
   if (session.isLoading)
     return (
       <p role="status" className="mx-auto max-w-6xl p-8">
-        Checking administrator session…
+        {t("Checking administrator session…")}
       </p>
     );
   if (session.error)
     return (
       <div className="p-8">
-        <p role="alert">{session.error.message}</p>
-        <Link to="/admin/login">Administrator sign in</Link>
+        <p role="alert">{te(session.error.message)}</p>
+        <Link to="/admin/login">{t("Administrator sign in")}</Link>
       </div>
     );
   if (!session.data?.authenticated)
     return (
       <div className="mx-auto max-w-xl px-4 py-12">
-        <h1 className="text-2xl font-bold">Administrator access required</h1>
+        <h1 className="text-2xl font-bold">{t("Administrator access required")}</h1>
         <p className="my-5 text-muted-foreground">
-          Sign in to manage private drafts and published content.
+          {t("Sign in to manage private drafts and published content.")}
         </p>
         <Link to="/admin/login" className={adminButton}>
-          Administrator sign in
+          {t("Administrator sign in")}
         </Link>
       </div>
     );
@@ -200,13 +216,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
         <div>
-          <p className="font-display text-xs uppercase text-primary">Content manager</p>
+          <p className="font-display text-xs uppercase text-primary">{t("Content manager")}</p>
           <nav className="mt-3 flex gap-5 text-sm">
             <Link to="/admin/shops" activeProps={{ className: "font-bold text-primary" }}>
-              Shops
+              {t("Shops")}
             </Link>
             <Link to="/admin/albums" activeProps={{ className: "font-bold text-primary" }}>
-              Album library
+              {t("Album library")}
             </Link>
           </nav>
         </div>
@@ -222,33 +238,35 @@ export function AdminShell({ children }: { children: ReactNode }) {
             }
           }}
         >
-          Sign out of admin
+          {t("Sign out of admin")}
         </button>
       </div>
       {error && (
         <p role="alert" className="mb-4 text-destructive">
-          {error}
+          {te(error)}
         </p>
       )}
       {!session.data.discogsConfigured && (
         <p role="status" className="mb-6 rounded border p-3 text-sm text-muted-foreground">
-          Discogs imports are unavailable until DISCOGS_TOKEN is configured. You can still organize
-          the existing album library.
+          {t(
+            "Discogs imports are unavailable until DISCOGS_TOKEN is configured. You can still organize the existing album library.",
+          )}
         </p>
       )}
       {initialized.error ? (
         <div className="rounded border p-5">
-          <p role="alert">{initialized.error.message}</p>
+          <p role="alert">{te(initialized.error.message)}</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Confirm the SQL migration was applied. Initialization is safe to retry and does not
-            overwrite edited shops.
+            {t(
+              "Confirm the SQL migration was applied. Initialization is safe to retry and does not overwrite edited shops.",
+            )}
           </p>
           <button onClick={() => void initialized.refetch()} className={`${adminSecondary} mt-4`}>
-            Retry initialization
+            {t("Retry initialization")}
           </button>
         </div>
       ) : !initialized.isSuccess ? (
-        <p role="status">Initializing the existing 19-album catalog…</p>
+        <p role="status">{t("Initializing the existing 19-album catalog…")}</p>
       ) : (
         children
       )}

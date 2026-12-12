@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { useId } from "react";
 import { MAP_ANTARCTICA, MAP_CONTINENTS, MAP_GRATICULE, MAP_OUTLINE } from "@/lib/world-map-paths";
 
@@ -8,6 +9,8 @@ export function WorldMap({
   names: Record<string, string>;
   onPick: (id: string) => void;
 }) {
+  const { t } = useI18n();
+
   const id = useId().replace(/:/g, "");
 
   return (
@@ -16,7 +19,7 @@ export function WorldMap({
         viewBox="0 0 1000 520"
         className="block w-full rounded-lg border bg-sea"
         role="group"
-        aria-label="World map — choose a continent"
+        aria-label={t("World map — choose a continent")}
       >
         <defs>
           <radialGradient id={`${id}-sea`} cx="50%" cy="40%" r="70%">
@@ -48,7 +51,7 @@ export function WorldMap({
           aria-hidden="true"
         />
         {MAP_CONTINENTS.map((continent) => {
-          const name = names[continent.id] ?? continent.id;
+          const name = t(names[continent.id] ?? continent.id);
           const lines = continent.id.endsWith("america") ? name.split(" ") : [name];
           return (
             <g

@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { useEffect, useState } from "react";
 import { useCollection } from "@/lib/collection";
 import { useCatalogRecords } from "@/lib/catalog-client";
@@ -5,6 +6,8 @@ import { linkedSpotifyAlbum } from "@/lib/spotify-catalog";
 import { RecordCover } from "./RecordCover";
 
 export function SpotifyRecommendations({ onSearch }: { onSearch: (query: string) => void }) {
+  const { t } = useI18n();
+
   const { boxes } = useCollection();
   const ids = [...new Set(boxes.flatMap((box) => box.recordIds))].sort();
   const collectionKey = JSON.stringify(ids);
@@ -42,14 +45,14 @@ export function SpotifyRecommendations({ onSearch }: { onSearch: (query: string)
 
   if (!recommended.length) return null;
   return (
-    <section aria-label="Recommended" className="spotify-recommendations border-t pt-6">
-      <h3 className="font-display text-base">Recommended</h3>
+    <section aria-label={t("Recommended")} className="spotify-recommendations border-t pt-6">
+      <h3 className="font-display text-base">{t("Recommended")}</h3>
       <div className="flex gap-3 overflow-x-auto pb-2">
         {recommended.map((record) => (
           <button
             key={record.id}
             onClick={() => onSearch(`${record.artist} ${record.title}`)}
-            aria-label={`Search ${record.title} by ${record.artist}`}
+            aria-label={t("Search {0} by {1}", [record.title, record.artist])}
             className="w-28 min-w-0 shrink-0 rounded-sm transition-shadow hover:ring-2 hover:ring-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:w-auto"
           >
             <RecordCover

@@ -1,3 +1,5 @@
+import { localizeMeta } from "@/lib/localization";
+import { useI18n } from "@/lib/language-context";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
 import { Archive } from "lucide-react";
@@ -6,18 +8,20 @@ import { useCatalogRecords } from "@/lib/catalog-client";
 import { RecordCover } from "@/components/RecordCover";
 
 export const Route = createFileRoute("/collection")({
-  head: () => ({
-    meta: [
+  head: ({ match }) => ({
+    meta: localizeMeta(match.context.language, [
       { title: "Your Collection — VinylGroove" },
       { name: "description", content: "Your boxes of vinyl records, one box at a time." },
       { property: "og:title", content: "Your Collection — VinylGroove" },
       { property: "og:description", content: "Your boxes of vinyl records, one box at a time." },
-    ],
+    ]),
   }),
   component: CollectionPage,
 });
 
 function CollectionPage() {
+  const { t, te } = useI18n();
+
   const { boxes, ready } = useCollection();
   const { records, isLoading, error } = useCatalogRecords(boxes.flatMap((box) => box.recordIds));
   const [open, setOpen] = useState<string | null>(null);
@@ -28,15 +32,15 @@ function CollectionPage() {
     <div className="record-page home-container collection-page">
       <div className="page-heading">
         <div>
-          {box && <p className="page-eyebrow">Your collection</p>}
-          <h1 className="page-title">{box ? box.name : "Collection"}</h1>
+          {box && <p className="page-eyebrow">{t("Your collection")}</p>}
+          <h1 className="page-title">{box ? box.name : t("Collection")}</h1>
           <p className="page-description">
-            {box ? `${box.recordIds.length} records` : "Your boxes of records."}
+            {box ? t("{0} records", [box.recordIds.length]) : t("Your boxes of records.")}
           </p>
         </div>
         {box ? (
           <button onClick={() => setOpen(null)} className="collection-back">
-            ← All boxes
+            {t("← All boxes")}
           </button>
         ) : (
           <form
@@ -51,25 +55,25 @@ function CollectionPage() {
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              aria-label="New box name"
-              placeholder="New box name"
+              aria-label={t("New box name")}
+              placeholder={t("New box name")}
               className="record-input"
               required
             />
             <button className="record-button" disabled={!name.trim()}>
-              + Box
+              {t("+ Box")}
             </button>
           </form>
         )}
       </div>
       {error && (
         <p role="alert" className="record-notice mb-6">
-          {error.message}
+          {te(error.message)}
         </p>
       )}
       {!ready ? (
         <p role="status" className="page-description">
-          Loading your collection…
+          {t("Loading your collection…")}
         </p>
       ) : !box ? (
         <div className="collection-boxes">
@@ -80,7 +84,7 @@ function CollectionPage() {
                 key={item.id}
                 onClick={() => setOpen(item.id)}
                 className="collection-crate"
-                aria-label={`Open ${item.name}`}
+                aria-label={t("Open {0}", [item.name])}
               >
                 <span className="crate-back" aria-hidden="true" />
                 <span className="crate-sleeves" aria-hidden="true">
@@ -124,25 +128,27 @@ function CollectionPage() {
                   <span className="crate-label">
                     <span className="crate-name">{item.name}</span>
                     <span className="crate-label-meta">
-                      <span>{item.recordIds.length} records</span>
-                      <strong>Open box →</strong>
+                      <span>{t("{0} records", [item.recordIds.length])}</span>
+                      <strong>{t("Open box →")}</strong>
                     </span>
                   </span>
                 </span>
               </button>
             );
           })}
-          {!boxes.length && <p className="page-description">Create a box for your next finds.</p>}
+          {!boxes.length && (
+            <p className="page-description">{t("Create a box for your next finds.")}</p>
+          )}
         </div>
       ) : (
         <div>
           {!box.recordIds.length && (
             <p className="page-description">
-              This box is empty.{" "}
+              {t("This box is empty.")}{" "}
               <Link to="/explore" className="text-primary underline">
-                Go digging
+                {t("Go digging")}
               </Link>{" "}
-              to fill it.
+              {t("to fill it.")}
             </p>
           )}
           <div className="collection-records">
@@ -151,9 +157,9 @@ function CollectionPage() {
               if (!record)
                 return (
                   <div key={id} className="record-notice">
-                    <p>{isLoading ? "Loading album…" : "Album unavailable"}</p>
+                    <p>{isLoading ? t("Loading album…") : t("Album unavailable")}</p>
                     <button onClick={() => collection.removeRecord(box.id, id)}>
-                      Remove from box
+                      {t("Remove from box")}
                     </button>
                   </div>
                 );
@@ -163,7 +169,7 @@ function CollectionPage() {
                     to="/play"
                     search={{ record: id }}
                     className="collection-record-art"
-                    aria-label={`Play ${record.title} by ${record.artist}`}
+                    aria-label={t("Play {0} by {1}", [record.title, record.artist])}
                   >
                     <RecordCover
                       record={record}
@@ -177,9 +183,9 @@ function CollectionPage() {
                     <button
                       onClick={() => collection.removeRecord(box.id, id)}
                       className="collection-remove"
-                      aria-label={`Remove ${record.title} from ${box.name}`}
+                      aria-label={t("Remove {0} from {1}", [record.title, box.name])}
                     >
-                      Remove
+                      {t("Remove")}
                     </button>
                   </div>
                 </article>
@@ -193,7 +199,7 @@ function CollectionPage() {
             }}
             className="collection-delete"
           >
-            Delete this box
+            {t("Delete this box")}
           </button>
         </div>
       )}

@@ -1,9 +1,10 @@
+import { localizeMeta } from "@/lib/localization";
 import { createFileRoute } from "@tanstack/react-router";
 import { SpotifyBrowse } from "@/components/SpotifyTurntable";
 
 export const Route = createFileRoute("/spotify")({
-  head: () => ({
-    meta: [
+  head: ({ match }) => ({
+    meta: localizeMeta(match.context.language, [
       { title: "Spotify — VinylGroove" },
       {
         name: "description",
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/spotify")({
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-    ],
+    ]),
   }),
   component: SpotifyPage,
 });

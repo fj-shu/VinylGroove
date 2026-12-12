@@ -334,21 +334,28 @@ export async function exchangeCode(code: string) {
   });
 }
 
-let refreshRequest: Promise<Tok> | null = null;
-export async function getToken(): Promise<string | null> {
+let refreshRequest: { version: number; promise: Promise<Tok> } | null = null;
+// A rejected token forces renewal unless another request has already replaced it.
+export async function getToken(rejectedToken?: string): Promise<string | null> {
   const t = readTok();
   if (!t) return null;
-  if (Date.now() < t.expires_at) return t.access_token;
+  // The SDK must also wait for a rejected token's replacement, even before its
+  // locally recorded expiry, instead of receiving the same invalid credential.
+  if (refreshRequest?.version === authVersion) return (await refreshRequest.promise).access_token;
+  if (Date.now() < t.expires_at && t.access_token !== rejectedToken) return t.access_token;
   if (!t.refresh_token) return null;
-  if (!refreshRequest) {
-    refreshRequest = tokenRequest({
+  if (!refreshRequest || refreshRequest.version !== authVersion) {
+    const version = authVersion;
+    const promise = tokenRequest({
       grant_type: "refresh_token",
       refresh_token: t.refresh_token,
     }).finally(() => {
-      refreshRequest = null;
+      // An old session must not clear a newer session's in-flight refresh.
+      if (refreshRequest?.promise === promise) refreshRequest = null;
     });
+    refreshRequest = { version, promise };
   }
-  return (await refreshRequest).access_token;
+  return (await refreshRequest.promise).access_token;
 }
 
 export const logout = () => {
@@ -362,21 +369,58 @@ type SpotifyRequestInit = RequestInit & { responseType?: "json" | "empty" };
 
 export async function api<T = unknown>(path: string, options: SpotifyRequestInit = {}): Promise<T> {
   const { responseType = "json", ...init } = options;
+  const version = authVersion;
+  const assertCurrentRequest = () => {
+    if (init.signal?.aborted) throw new DOMException("Spotify request cancelled.", "AbortError");
+    if (version !== authVersion)
+      throw new Error("Spotify was disconnected. Connect again to continue.");
+  };
+  const request = (accessToken: string) => {
+    assertCurrentRequest();
+    const headers = new Headers(init.headers);
+    headers.set("Authorization", `Bearer ${accessToken}`);
+    if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    return spotifyRequest<T>(
+      `https://api.spotify.com/v1${path}`,
+      { ...init, headers },
+      `Spotify ${(init.method ?? "GET").toUpperCase()} ${path.split("?")[0]}`,
+      responseType,
+    );
+  };
+  const reconnectError = (error: SpotifyApiError) =>
+    new SpotifyApiError(401, `${error.message} Reconnect Spotify and try again.`);
+
+  assertCurrentRequest();
   const token = await getToken();
   if (!token) throw new Error("Connect Spotify to continue.");
-  return spotifyRequest<T>(
-    `https://api.spotify.com/v1${path}`,
-    {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        ...(init.headers || {}),
-      },
-    },
-    `Spotify ${(init.method ?? "GET").toUpperCase()} ${path.split("?")[0]}`,
-    responseType,
-  );
+  try {
+    return await request(token);
+  } catch (error) {
+    if (!(error instanceof SpotifyApiError) || error.status !== 401) throw error;
+    assertCurrentRequest();
+    let renewedToken: string | null;
+    try {
+      renewedToken = await getToken(token);
+    } catch (refreshError) {
+      // A rejected refresh grant needs authorization again. Temporary failures
+      // retain the saved session and their original status for later recovery.
+      if (
+        refreshError instanceof SpotifyApiError &&
+        (refreshError.status === 400 || refreshError.status === 401)
+      )
+        throw reconnectError(error);
+      throw refreshError;
+    }
+    if (!renewedToken) throw reconnectError(error);
+    try {
+      return await request(renewedToken);
+    } catch (retryError) {
+      // Retry only once, even if Spotify rejects the renewed token too.
+      if (retryError instanceof SpotifyApiError && retryError.status === 401)
+        throw reconnectError(retryError);
+      throw retryError;
+    }
+  }
 }
 
 let sdkPromise: Promise<void> | null = null;
