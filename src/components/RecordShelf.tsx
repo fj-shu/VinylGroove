@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import type { Record as VinylRecord } from "@/lib/records";
@@ -12,6 +13,8 @@ export function RecordShelf({
   onSelect: (record: VinylRecord) => void;
   dialogOpen?: boolean;
 }) {
+  const { t } = useI18n();
+
   const viewport = useRef<HTMLDivElement>(null);
   const group = useRef<HTMLDivElement>(null);
   const interactionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -94,12 +97,12 @@ export function RecordShelf({
   return (
     <>
       <div className="home-shelf-heading">
-        <h2 id="home-shelf-title">On the shelf</h2>
+        <h2 id="home-shelf-title">{t("On the shelf")}</h2>
         {canScroll && !reducedMotion && (
           <button
             type="button"
             className="home-shelf-toggle"
-            aria-label={manualPause ? "Resume album scrolling" : "Pause album scrolling"}
+            aria-label={manualPause ? t("Resume album scrolling") : t("Pause album scrolling")}
             aria-pressed={manualPause}
             onClick={() => setManualPause((value) => !value)}
           >
@@ -110,7 +113,7 @@ export function RecordShelf({
       <div
         ref={viewport}
         className="home-shelf-viewport"
-        aria-label="Dragon Groove album covers"
+        aria-label={t("Dragon Groove album covers")}
         onPointerEnter={(event) => {
           if (event.pointerType === "mouse" || event.pointerType === "pen") setHovered(true);
         }}
@@ -144,7 +147,7 @@ export function RecordShelf({
                   type="button"
                   className="home-shelf-cover"
                   tabIndex={copy === 1 ? 0 : -1}
-                  aria-label={`View ${record.title} by ${record.artist}`}
+                  aria-label={t("View {0} by {1}", [record.title, record.artist])}
                   onClick={() => onSelect(record)}
                 >
                   <RecordCover record={record} showText={false} className="h-full w-full" />

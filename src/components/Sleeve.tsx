@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Record } from "@/lib/records";
 import { fmt } from "@/lib/records";
@@ -16,13 +17,14 @@ type SleeveDetails = Pick<Record, "title" | "artist" | "label"> & {
 };
 
 export function Sleeve({ record }: { record: Record }) {
+  const { t } = useI18n();
   return (
     <aside className="play-sleeve">
       <RecordSleeve
         key={record.id}
         record={{ ...record, year: record.year || "—" }}
         artwork={<RecordCover record={record} className="h-full w-full" />}
-        footer={`${record.label} · ${record.genre} · ${record.catalog ? "Virtual A/B sides" : "33⅓ RPM"}`}
+        footer={`${record.label} · ${t(record.genre === "World" ? "genre.World" : record.genre)} · ${record.catalog ? t("Virtual A/B sides") : "33⅓ RPM"}`}
       />
       <SleeveMetadata
         edition={
@@ -49,16 +51,18 @@ export function SleeveMetadata({
   label: string;
   children?: ReactNode;
 }) {
+  const { t } = useI18n();
+
   return (
     <>
       <dl className="sleeve-metadata">
         <div>
-          <dt>Edition</dt>
+          <dt>{t("Edition")}</dt>
           <dd>{edition}</dd>
         </div>
         {label.trim() && (
           <div>
-            <dt>Label</dt>
+            <dt>{t("Label")}</dt>
             <dd>{label}</dd>
           </div>
         )}
@@ -77,6 +81,8 @@ export function RecordSleeve({
   artwork: ReactNode;
   footer: string;
 }) {
+  const { t } = useI18n();
+
   const [back, setBack] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const flip = useCallback(function flipSleeve() {
@@ -97,9 +103,9 @@ export function RecordSleeve({
           onClick={flip}
           className="relative block aspect-square w-full preserve-3d transition-transform duration-700 motion-reduce:transition-none"
           style={{ transform: back ? "rotateY(180deg)" : "none" }}
-          aria-label="Flip sleeve"
+          aria-label={t("Flip sleeve")}
           aria-pressed={back}
-          title="Tap to flip the sleeve"
+          title={t("Tap to flip the sleeve")}
         >
           <div
             aria-hidden={back}
@@ -118,7 +124,10 @@ export function RecordSleeve({
             <div className="mt-4 grid min-h-0 flex-1 grid-cols-2 gap-4 overflow-y-auto text-xs">
               {(["A", "B"] as const).map((s) => (
                 <div key={s}>
-                  <p className="mb-1 font-display font-bold">SIDE {s}</p>
+                  <p className="mb-1 font-display font-bold">
+                    {t("SIDE ")}
+                    {s}
+                  </p>
                   {record.sides[s].map((t, i) => (
                     <p key={i} className="flex justify-between gap-2">
                       <span className="truncate">
@@ -140,7 +149,7 @@ export function RecordSleeve({
         </button>
       </div>
       <p className="font-display text-xs uppercase tracking-widest text-muted-foreground">
-        Tap the sleeve to flip it
+        {t("Tap the sleeve to flip it")}
       </p>
     </div>
   );

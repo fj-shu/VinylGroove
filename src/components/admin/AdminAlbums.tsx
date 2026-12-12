@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { adminMutation, adminQuery } from "@/lib/catalog.functions";
@@ -18,6 +19,8 @@ export function AdminAlbumLibrary({
   onAdd?: (album: CatalogAlbum) => void;
   selectedIds?: string[];
 }) {
+  const { t, te } = useI18n();
+
   const albums = useAdminAlbums(),
     queryClient = useQueryClient();
   const [query, setQuery] = useState(""),
@@ -42,11 +45,12 @@ export function AdminAlbumLibrary({
     <section className="min-w-0 space-y-6">
       <div>
         <h1 className="text-2xl font-bold">
-          {onAdd ? "Add albums to this shop" : "Album library"}
+          {onAdd ? t("Add albums to this shop") : t("Album library")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Reuse albums across shops. Collection items are based on the album and its songs, not
-          physical pressing variants.
+          {t(
+            "Reuse albums across shops. Collection items are based on the album and its songs, not physical pressing variants.",
+          )}
         </p>
       </div>
       <form
@@ -68,18 +72,18 @@ export function AdminAlbumLibrary({
         }}
       >
         <label className="block text-sm" htmlFor="discogs-search">
-          Discogs album / artist search or source URL
+          {t("Discogs album / artist search or source URL")}
         </label>
         <div className="flex gap-2">
           <input
             id="discogs-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Artist and album, or a Discogs link"
+            placeholder={t("Artist and album, or a Discogs link")}
             className={adminInput}
           />
           <button className={adminButton} disabled={busy || !query.trim()}>
-            {busy ? "Working…" : "Search Discogs"}
+            {busy ? t("Working…") : t("Search Discogs")}
           </button>
         </div>
         {results.map((result) => (
@@ -95,7 +99,7 @@ export function AdminAlbumLibrary({
                 rel="noreferrer"
                 className="text-xs text-primary underline"
               >
-                View source ↗
+                {t("View source ↗")}
               </a>
             </div>
             <button
@@ -122,36 +126,37 @@ export function AdminAlbumLibrary({
                 }
               }}
             >
-              Import album
+              {t("Import album")}
             </button>
           </div>
         ))}
         <p className="text-xs text-muted-foreground">
-          Discogs source links supply metadata; you do not need to select a country, pressing or
-          format. Live/remix recordings remain distinct.
+          {t(
+            "Discogs source links supply metadata; you do not need to select a country, pressing or format. Live/remix recordings remain distinct.",
+          )}
         </p>
       </form>
       {error && (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {te(error)}
         </p>
       )}
       {notice && (
         <p role="status" className="text-sm text-primary">
-          {notice}
+          {t(notice)}
         </p>
       )}
       <label className="block space-y-2 text-sm">
-        <span>Filter your album library</span>
+        <span>{t("Filter your album library")}</span>
         <input
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           className={adminInput}
-          placeholder="Title or artist"
+          placeholder={t("Title or artist")}
         />
       </label>
-      {albums.isLoading && <p role="status">Loading album library…</p>}
-      {albums.error && <p role="alert">{albums.error.message}</p>}
+      {albums.isLoading && <p role="status">{t("Loading album library…")}</p>}
+      {albums.error && <p role="alert">{te(albums.error.message)}</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {albums.data
           ?.filter((a) =>
@@ -167,23 +172,27 @@ export function AdminAlbumLibrary({
                   className="h-20 w-20 shrink-0 rounded"
                 />
                 <div className="min-w-0">
-                  <h2 className="font-medium">{album.metadata?.title ?? "Metadata unavailable"}</h2>
+                  <h2 className="font-medium">
+                    {album.metadata?.title ?? t("Metadata unavailable")}
+                  </h2>
                   <p className="text-sm text-muted-foreground">
                     {album.metadata?.artist ?? album.id}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {album.metadata?.tracks.length ?? "—"} songs ·{" "}
+                    {album.metadata?.tracks.length ?? "—"} {t(" songs ·")}{" "}
                     {album.spotify?.status === "confirmed"
-                      ? "Spotify confirmed"
+                      ? t("Spotify confirmed")
                       : album.spotify?.status === "needs_review"
-                        ? "Spotify needs review"
-                        : "Spotify not linked"}
+                        ? t("Spotify needs review")
+                        : t("Spotify not linked")}
                   </p>
                 </div>
               </div>
               {album.metadata && (
                 <details className="mt-3 text-xs">
-                  <summary className="cursor-pointer text-primary">Track list and source</summary>
+                  <summary className="cursor-pointer text-primary">
+                    {t("Track list and source")}
+                  </summary>
                   <ol className="my-2 list-decimal space-y-1 pl-5">
                     {album.metadata.tracks.map((track, i) => (
                       <li key={i}>{track.title}</li>
@@ -208,7 +217,7 @@ export function AdminAlbumLibrary({
                   className={`${adminSecondary} mt-4`}
                   onClick={() => onAdd(album)}
                 >
-                  {selectedIds.includes(album.id) ? "Already in shop" : "Add to shop"}
+                  {selectedIds.includes(album.id) ? t("Already in shop") : t("Add to shop")}
                 </button>
               ) : (
                 <button
@@ -216,7 +225,7 @@ export function AdminAlbumLibrary({
                   disabled={!album.metadata}
                   onClick={() => setLinking(album)}
                 >
-                  Match Spotify
+                  {t("Match Spotify")}
                 </button>
               )}
             </article>
@@ -224,16 +233,16 @@ export function AdminAlbumLibrary({
       </div>
       {onAdd && (
         <p className="text-sm text-muted-foreground">
-          Manage Spotify links in the{" "}
+          {t("Manage Spotify links in the")}{" "}
           <a
             href="/admin/albums"
             target="_blank"
             rel="noreferrer"
             className="text-primary underline"
           >
-            album library ↗
+            {t("album library ↗")}
           </a>
-          . It opens separately so this shop editor stays intact.
+          {t(". It opens separately so this shop editor stays intact.")}
         </p>
       )}
       {linking && (
@@ -262,6 +271,8 @@ function SpotifyMatcher({
   onClose: () => void;
   onSaved: (album: CatalogAlbum) => void;
 }) {
+  const { t, te } = useI18n();
+
   const [connected, setConnected] = useState(false),
     [clientId, setClientId] = useState(""),
     [query, setQuery] = useState(`${album.metadata?.artist ?? ""} ${album.metadata?.title ?? ""}`),
@@ -284,28 +295,29 @@ function SpotifyMatcher({
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Match Spotify album"
+        aria-label={t("Match Spotify album")}
         className="max-h-[90dvh] w-full max-w-3xl space-y-4 overflow-y-auto rounded border bg-card p-5"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold">Match Spotify</h2>
+            <h2 className="text-xl font-bold">{t("Match Spotify")}</h2>
             <p className="text-sm text-muted-foreground">
               {album.metadata?.artist} — {album.metadata?.title}
             </p>
           </div>
           <button onClick={onClose} className={adminSecondary}>
-            Close
+            {t("Close")}
           </button>
         </div>
         {!connected ? (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Connect the catalog owner's Spotify account. After authorization you will return to
-              the album library; choose Match Spotify again.
+              {t(
+                "Connect the catalog owner's Spotify account. After authorization you will return to the album library; choose Match Spotify again.",
+              )}
             </p>
             <label className="block space-y-2 text-sm">
-              <span>Spotify Client ID</span>
+              <span>{t("Spotify Client ID")}</span>
               <input
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
@@ -319,7 +331,7 @@ function SpotifyMatcher({
                 void sp.login("/admin/albums").catch((e: Error) => setError(e.message));
               }}
             >
-              Connect Spotify
+              {t("Connect Spotify")}
             </button>
           </div>
         ) : (
@@ -345,13 +357,13 @@ function SpotifyMatcher({
               }}
             >
               <input
-                aria-label="Spotify album search"
+                aria-label={t("Spotify album search")}
                 className={adminInput}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
               <button disabled={busy} className={adminButton}>
-                Search Spotify
+                {t("Search Spotify")}
               </button>
             </form>
             <div className="space-y-2">
@@ -374,7 +386,7 @@ function SpotifyMatcher({
                   }}
                 >
                   {result.name} · {result.artists.map((a) => a.name).join(", ")} ·{" "}
-                  {result.total_tracks ?? "?"} songs
+                  {result.total_tracks ?? "?"} {t(" songs")}
                 </button>
               ))}
             </div>
@@ -384,8 +396,10 @@ function SpotifyMatcher({
                   {candidate.name} — {candidate.artists.map((a) => a.name).join(", ")}
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  {tracks.length} songs. Track order and remaster labels are ignored; duplicate
-                  counts, live and remix versions are checked.
+                  {tracks.length}{" "}
+                  {t(
+                    " songs. Track order and remaster labels are ignored; duplicate counts, live and remix versions are checked.",
+                  )}
                 </p>
                 <p
                   role="status"
@@ -394,8 +408,11 @@ function SpotifyMatcher({
                   }
                 >
                   {comparison.matches
-                    ? "Song lists match."
-                    : `Song lists differ. Missing: ${comparison.missing.join(", ") || "none"}. Extra: ${comparison.extra.join(", ") || "none"}.`}
+                    ? t("Song lists match.")
+                    : t("Song lists differ. Missing: {0}. Extra: {1}.", [
+                        comparison.missing.join(", ") || "none",
+                        comparison.extra.join(", ") || "none",
+                      ])}
                 </p>
                 <ol className="max-h-48 list-decimal overflow-auto pl-5 text-sm">
                   {tracks.map((t, i) => (
@@ -408,7 +425,9 @@ function SpotifyMatcher({
                     checked={reviewed}
                     onChange={(e) => setReviewed(e.target.checked)}
                   />
-                  <span>I checked the artist and recordings, not just similar song titles.</span>
+                  <span>
+                    {t("I checked the artist and recordings, not just similar song titles.")}
+                  </span>
                 </label>
                 <button
                   disabled={!comparison.matches || !reviewed || busy}
@@ -433,7 +452,7 @@ function SpotifyMatcher({
                     }
                   }}
                 >
-                  {busy ? "Verifying…" : "Confirm shared Spotify link"}
+                  {busy ? t("Verifying…") : t("Confirm shared Spotify link")}
                 </button>
               </div>
             )}
@@ -441,7 +460,7 @@ function SpotifyMatcher({
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {te(error)}
           </p>
         )}
       </section>

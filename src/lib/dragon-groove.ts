@@ -11,6 +11,7 @@ export type CuratedAlbum = {
   artworkUrl: string;
   editionNote: string;
   releaseNote?: string;
+  catalogCheckedOn?: string;
   sources: CatalogSource[];
   tracks: { title: string; seconds: number | null }[];
 };
@@ -1357,6 +1358,38 @@ export const DRAGON_GROOVE_ALBUMS: CuratedAlbum[] = [
         title: "Samba To Kiki",
         seconds: 547,
       },
+    ],
+  },
+  {
+    key: "greatest-heat",
+    title: "大熱",
+    artist: "張國榮",
+    year: 2000,
+    genre: "Rock",
+    label: "Universal Music / 環球唱片",
+    artworkUrl: "/covers/dragongroove/greatest-heat.jpg",
+    editionNote: "2000 album · 12 tracks.",
+    catalogCheckedOn: "2026-12-12",
+    sources: [
+      { label: "Apple Music", url: "https://music.apple.com/hk/album/大熱/1442710983" },
+      {
+        label: "MusicBrainz",
+        url: "https://musicbrainz.org/release/39ac32a0-a6ec-4782-b846-3020477bc53e",
+      },
+    ],
+    tracks: [
+      { title: "我", seconds: 221 },
+      { title: "大熱", seconds: 218 },
+      { title: "侯斯頓之戀", seconds: 255 },
+      { title: "身邊有人", seconds: 249 },
+      { title: "奇蹟", seconds: 289 },
+      { title: "Don't Lie To Me", seconds: 259 },
+      { title: "午後紅茶", seconds: 313 },
+      { title: "沒有愛", seconds: 251 },
+      { title: "願你決定", seconds: 239 },
+      { title: "沒有煙總有花", seconds: 233 },
+      { title: "發燒 (國語)", seconds: 217 },
+      { title: "我 (國語)", seconds: 222 },
     ],
   },
 ];

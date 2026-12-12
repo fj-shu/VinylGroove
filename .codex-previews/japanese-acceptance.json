@@ -1,0 +1,90 @@
+{
+  "checks": [
+    {
+      "name": "Fresh sessions default to English",
+      "passed": true
+    },
+    {
+      "name": "Language control sits immediately before Explore",
+      "passed": true
+    },
+    {
+      "name": "Homepage and four navigation labels change to Japanese",
+      "passed": true
+    },
+    {
+      "name": "Page title changes without a navigation",
+      "passed": true
+    },
+    {
+      "name": "Japanese desktop homepage fits",
+      "passed": true
+    },
+    {
+      "name": "Japanese homepage and language controls fit mobile",
+      "passed": true
+    },
+    {
+      "name": "Japanese navigation fits 320 pixels",
+      "passed": true
+    },
+    {
+      "name": "Localized map choices retain original route IDs and city selection",
+      "passed": true
+    },
+    {
+      "name": "Map, genres and built-in shop introductions use Japanese",
+      "passed": true
+    },
+    {
+      "name": "Album details localize system copy and preserve artist and title",
+      "passed": true
+    },
+    {
+      "name": "Collection localizes counts and preserves saved box names",
+      "passed": true
+    },
+    {
+      "name": "Switching language preserves the open box and its albums",
+      "passed": true
+    },
+    {
+      "name": "Play starts in simulated audio with Japanese controls",
+      "passed": true
+    },
+    {
+      "name": "Live simulated playback survives switching to English",
+      "passed": true
+    },
+    {
+      "name": "Japanese playback controls retain next, previous and side flip actions",
+      "passed": true
+    },
+    {
+      "name": "Japanese playback controls fit 320 pixels",
+      "passed": true
+    },
+    {
+      "name": "Premium question is Japanese and includes both original choices",
+      "passed": true
+    },
+    {
+      "name": "Administrator sign-in and setup guidance localize too",
+      "passed": true
+    },
+    {
+      "name": "Language choice survives reload and server rendering",
+      "passed": true
+    },
+    {
+      "name": "Switching back to English is persisted",
+      "passed": true
+    },
+    {
+      "name": "No uncaught browser errors",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "spotify": "Live Spotify not used; API and SDK fixture validated separately."
+}

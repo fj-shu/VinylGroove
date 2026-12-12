@@ -1,3 +1,5 @@
+import { localizeMeta } from "@/lib/localization";
+import { useI18n } from "@/lib/language-context";
 import { fetchCatalogShops } from "@/lib/catalog-client";
 import {
   createFileRoute,
@@ -40,8 +42,8 @@ export const Route = createFileRoute("/explore")({
     }
     return { map, shops, shopsUnavailable };
   },
-  head: () => ({
-    meta: [
+  head: ({ match }) => ({
+    meta: localizeMeta(match.context.language, [
       { title: "Explore Record Shops — VinylGroove" },
       {
         name: "description",
@@ -50,12 +52,14 @@ export const Route = createFileRoute("/explore")({
       },
       { property: "og:title", content: "Explore Record Shops — VinylGroove" },
       { property: "og:description", content: "Choose a city and dig through its record shops." },
-    ],
+    ]),
   }),
   component: ExplorePage,
 });
 
 function ExplorePage() {
+  const { t } = useI18n();
+
   const { continent, country, city: requestedCity } = Route.useSearch();
   const { map, shops, shopsUnavailable } = Route.useLoaderData();
   const navigate = useNavigate({ from: "/explore" });
@@ -77,9 +81,9 @@ function ExplorePage() {
       <section
         id="record-shops"
         className="atlas-shop-section"
-        aria-label={`Record shops in ${city}`}
+        aria-label={t("Record shops in {0}", [city])}
       >
-        <h2>Record shops in {city}</h2>
+        <h2>{t("Record shops in {0}", [t(city!)])}</h2>
         <div className="atlas-shop-list">
           {shops
             .filter((shop) => shop.city === city)
@@ -89,28 +93,28 @@ function ExplorePage() {
                 to="/explore/store/$storeId"
                 params={{ storeId: shop.id }}
                 className="shop-entry"
-                aria-label={`Enter ${shop.name}`}
+                aria-label={t("Enter {0}", [shop.name])}
               >
                 <RecordShopIcon name={shop.name} className="shop-entry-icon" />
                 <div className="shop-entry-copy">
                   <h3>{shop.name}</h3>
                   <p>
                     {shop.recordCount !== undefined
-                      ? `${shop.recordCount} curated albums · Virtual shop`
-                      : `${shop.street} · since ${shop.since}`}
+                      ? t("{0} curated albums · Virtual shop", [shop.recordCount])
+                      : t("{0} · since {1}", [shop.street, shop.since])}
                   </p>
-                  <p className="shop-vibe">{shop.vibe}</p>
+                  <p className="shop-vibe">{t(shop.vibe)}</p>
                   <div className="shop-genres">
                     {shop.genres.map((genre) => (
-                      <span key={genre}>{genre}</span>
+                      <span key={genre}>{t(genre === "World" ? "genre.World" : genre)}</span>
                     ))}
                   </div>
-                  <span className="shop-entry-action">Enter shop →</span>
+                  <span className="shop-entry-action">{t("Enter shop →")}</span>
                 </div>
               </Link>
             ))}
           {!shops.some((shop) => shop.city === city) && (
-            <p className="page-description">No record shops here yet.</p>
+            <p className="page-description">{t("No record shops here yet.")}</p>
           )}
         </div>
       </section>
@@ -118,8 +122,8 @@ function ExplorePage() {
 
   return (
     <div className="record-page home-container explore-page">
-      <h1 className="page-title">Explore</h1>
-      <nav className="record-breadcrumbs" aria-label="Location">
+      <h1 className="page-title">{t("Explore")}</h1>
+      <nav className="record-breadcrumbs" aria-label={t("Location")}>
         {crumbs.map((crumb, index) => (
           <span key={crumb.label}>
             {index > 0 && <span aria-hidden="true">/</span>}
@@ -128,7 +132,7 @@ function ExplorePage() {
               search={crumb.search}
               aria-current={index === crumbs.length - 1 ? "page" : undefined}
             >
-              {crumb.label}
+              {t(crumb.label)}
             </Link>
           </span>
         ))}
@@ -136,15 +140,15 @@ function ExplorePage() {
       <div className="atlas-body">
         {co && shopsUnavailable && (
           <div role="status" className="record-notice mb-6">
-            <p>Record shops are temporarily unavailable. You can still explore the map.</p>
+            <p>{t("Record shops are temporarily unavailable. You can still explore the map.")}</p>
             <button onClick={() => void router.invalidate()} disabled={retrying}>
-              {retrying ? "Retrying…" : "Try again"}
+              {retrying ? t("Retrying…") : t("Try again")}
             </button>
           </div>
         )}
         {!cont && (
           <>
-            <p className="page-description mb-5">Choose a continent to start digging.</p>
+            <p className="page-description mb-5">{t("Choose a continent to start digging.")}</p>
             <WorldMap
               names={Object.fromEntries(WORLD.map((item) => [item.id, item.name]))}
               onPick={(id) => navigate({ search: { continent: id } })}

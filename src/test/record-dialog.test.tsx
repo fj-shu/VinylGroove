@@ -42,6 +42,27 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Record detail card", () => {
+  it.each(["2026-11-04", "2026-12-12"])(
+    "hides the catalog snapshot date %s while retaining edition details",
+    (date) => {
+      const added = getRecord("dragongroove.greatest-heat");
+      render(
+        <RecordMetadata
+          record={{
+            ...added,
+            catalog: {
+              ...added.catalog!,
+              editionNote: `2000 album · 12 tracks. Static catalog snapshot: ${date}.`,
+            },
+          }}
+          section="edition"
+        />,
+      );
+      expect(screen.getByText("2000 album · 12 tracks.")).toBeInTheDocument();
+      expect(screen.queryByText(/Static catalog snapshot/)).not.toBeInTheDocument();
+    },
+  );
+
   it("groups actual metadata, sources and the shop note while retaining the record playback destination", () => {
     render(<RecordDialog record={record} onClose={() => {}} />);
     expect(screen.getByRole("dialog", { name: "Blonde" })).toBeInTheDocument();

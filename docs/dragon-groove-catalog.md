@@ -1,6 +1,6 @@
 # DragonGroove catalog
 
-Catalog checked on **2026-11-04** (Asia/Tokyo), from the 19 titles in the supplied image.
+The original 19 albums were checked on **2026-11-04** (Asia/Tokyo). The current 20-album catalog includes **張國榮 — 大熱**, checked on **2026-12-12**, replacing the briefly added 風繼續吹 at the user's request.
 
 The store is a virtual shop in Tokyo, with ID `tokyo~dragongroove`. Record IDs are `dragongroove.<key>` and never depend on genre or later metadata corrections. The original generated stores and record catalog remain deterministic.
 
@@ -43,3 +43,29 @@ A/B sides are virtual duration-balanced splits, including for CD/digital and mul
 | Spiritual State | 14 | 0 | [Discogs](https://www.discogs.com/release/3157115-Nujabes-Spiritual-State); [Apple Music](https://music.apple.com/us/album/spiritual-state/1078912616) | `4c50b5008e626bd3229dba1695e90f1e46ac86d50652b15382b5d4471a92f050` |
 | idealism | 7 | 7 | [Discogs](https://www.discogs.com/release/22297867-Colde-idealism) | `ed2dda0eb57260454a6712373273f5cc6f6dbfbff4de71b72fe1e8f058a20254` |
 | Straight Ahead | 6 | 0 | [Discogs](https://www.discogs.com/release/14354972-Takao-Uematsu-Straight-Ahead-) | `4c05277eed8b7a31f8f0e102230c5a43e75bcf3aaa1c7878443f1c49f848ad83` |
+| 大熱 | 12 | 0 | [Apple Music](https://music.apple.com/hk/album/大熱/1442710983); [MusicBrainz edition reference](https://musicbrainz.org/release/39ac32a0-a6ec-4782-b846-3020477bc53e) | `2d660d7df38e28d9e325da386694a401422477b1ff391d87ce86a55d9fa0a16d` |
+
+## 2026-12-12: 大熱 replacement
+
+張國榮 — 大熱 replaces 風繼續吹 in the same **Rock** position, after Norman Fucking Rockwell!. The shop remains at **20 albums** and all other 19 entries, their order, the shop name and description are preserved. The new stable ID is `dragongroove.greatest-heat`; the old ID is explicitly retired rather than reused.
+
+The standard album's 12 audio tracks, timings, cover, original year (2000) and Universal Music label are checked against Apple Music album 1442710983. This is the standard 大熱 album, not the 18-track 大熱+Untitled package or AVCD data/music-video tracks. The original cover is 873×1000 pixels and is displayed proportionally inside the existing square artwork frame. RecordDialog and RecordMetadata keep the same two-column design, colors, fonts, Edition/Label/Sources sections, collection controls and mobile layout.
+
+The user explicitly requested deleting 風繼續吹. Its active bundled entry and cover are removed; browser collections drop only `dragongroove.feng-ji-xu-chui` on their next post-mount migration. No other personal selection is replaced. Existing historical verification reports refer to the earlier catalog and are not active album data.
+
+### Updating an initialized Supabase catalog
+
+```bash
+npm run catalog:replace-with-greatest-heat -- --check
+npm run catalog:replace-with-greatest-heat
+```
+
+The command prompts for the administrator email and hidden password, validates the Supabase Auth user against `ADMIN_USER_ID`, and uses the already restricted server-only `vg_upsert_album`/`vg_catalog` functions. The replacement uses the same checked seed snapshot model as the original curated records; other Discogs imports retain their existing cache policy. The stored album identity is checked before publishing, and unrelated unpublished drafts stop the update.
+
+Only after the new album is publicly available does the command remove the old album's Spotify link, its own catalog references, the old album row and unreferenced cache. References from a different shop block deletion. A failed publication keeps the old album; a failed cleanup can be retried without duplicating or republishing the replacement. Credentials are not printed or stored. All service-role use remains in the maintenance process.
+
+The owner ran the authenticated command. The real Supabase public catalog was checked: 20 entries, 大熱 in Rock, the retired album no longer resolvable, and the other 19 entries/name/description unchanged. Evidence: [live catalog verification](../.codex-previews/greatest-heat-live-catalog-verification.json).
+
+The Japanese homepage CTA now translates **Start digging** as **レコードに出会う**. Other pages' **Go digging** wording stays unchanged. Deploy the updated app code to publish the new Japanese text, local cover asset and collection migration to an existing website.
+
+Validation for the final replacement: **371 tests across 33 files**, TypeScript, targeted ESLint, production build and diff checks passed. **12 isolated browser checks** passed, including the Japanese homepage CTA, unchanged English, original two-column detail-card design, artwork, Rock ordering, collection, simulated audio output and mobile layout. [Browser report](../.codex-previews/greatest-heat-acceptance.json). Live Supabase publication/removal was checked separately through the public API. Real Spotify playback and shared-edition confirmation are not claimed.

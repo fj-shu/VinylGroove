@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Archive, Check, Play, Plus } from "lucide-react";
@@ -16,6 +17,8 @@ export function RecordDialog({
   onClose: () => void;
   readOnly?: boolean;
 }) {
+  const { t } = useI18n();
+
   const { boxes } = useCollection();
   const [newName, setNewName] = useState("");
   return (
@@ -27,7 +30,7 @@ export function RecordDialog({
     >
       <DialogContent className="block max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-lg bg-card p-5 shadow-deep sm:max-w-3xl sm:p-7">
         <p className="mb-6 pr-8 font-display text-xs uppercase tracking-widest text-muted-foreground">
-          Record details
+          {t("Record details")}
         </p>
         <div className="grid items-start gap-7 sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] sm:gap-8">
           <div className="min-w-0 break-words space-y-6">
@@ -36,9 +39,9 @@ export function RecordDialog({
               className="mx-auto aspect-square w-full max-w-72 rounded-sm shadow-record sm:max-w-none"
             />
             {!!record.catalog?.sources.length && (
-              <section aria-label="Sources" className="space-y-3">
+              <section aria-label={t("Sources")} className="space-y-3">
                 <h3 className="font-display text-xs uppercase tracking-widest text-muted-foreground">
-                  Sources
+                  {t("Sources")}
                 </h3>
                 <RecordMetadata
                   record={record}
@@ -58,9 +61,9 @@ export function RecordDialog({
               </DialogDescription>
             </div>
             {(record.catalog?.editionNote || record.catalog?.releaseNote) && (
-              <section aria-label="Edition" className="space-y-2">
+              <section aria-label={t("Edition")} className="space-y-2">
                 <h3 className="font-display text-xs uppercase tracking-widest text-muted-foreground">
-                  Edition
+                  {t("Edition")}
                 </h3>
                 <RecordMetadata
                   record={record}
@@ -72,7 +75,7 @@ export function RecordDialog({
             {record.label.trim() && (
               <dl className="grid grid-cols-[5rem_minmax(0,1fr)] items-baseline gap-3">
                 <dt className="font-display text-xs uppercase tracking-widest text-muted-foreground">
-                  Label
+                  {t("Label")}
                 </dt>
                 <dd className="break-words text-sm leading-relaxed text-muted-foreground">
                   {record.label}
@@ -80,9 +83,9 @@ export function RecordDialog({
               </dl>
             )}
             {record.curatorNote && (
-              <section aria-label="Shop note" className="space-y-2 rounded-md bg-muted p-4">
+              <section aria-label={t("Shop note")} className="space-y-2 rounded-md bg-muted p-4">
                 <h3 className="font-display text-xs uppercase tracking-widest text-muted-foreground">
-                  Shop note
+                  {t("Shop note")}
                 </h3>
                 <p className="whitespace-pre-line break-words text-sm leading-relaxed">
                   {record.curatorNote}
@@ -97,12 +100,12 @@ export function RecordDialog({
                   className="space-y-2 text-xs leading-relaxed"
                 />
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  Publish the shop before collecting or playing its new albums.
+                  {t("Publish the shop before collecting or playing its new albums.")}
                 </p>
               </div>
             ) : (
               <>
-                <section aria-label="Playback" className="space-y-3 border-t pt-5">
+                <section aria-label={t("Playback")} className="space-y-3 border-t pt-5">
                   <RecordMetadata
                     record={record}
                     section="notices"
@@ -113,12 +116,13 @@ export function RecordDialog({
                     search={{ record: record.id }}
                     className="flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 py-3 text-center font-display text-sm text-primary-foreground hover:opacity-90"
                   >
-                    <Play className="size-4 shrink-0" aria-hidden="true" /> Listen on the turntable
+                    <Play className="size-4 shrink-0" aria-hidden="true" />{" "}
+                    {t(" Listen on the turntable")}
                   </Link>
                 </section>
-                <section aria-label="Collection" className="space-y-3">
+                <section aria-label={t("Collection")} className="space-y-3">
                   <h3 className="font-display text-xs uppercase tracking-widest text-muted-foreground">
-                    Add to a box
+                    {t("Add to a box")}
                   </h3>
                   <div className="flex max-h-44 flex-col gap-2 overflow-auto">
                     {boxes.map((b) => {
@@ -144,7 +148,7 @@ export function RecordDialog({
                             ) : (
                               <Plus className="size-3.5" aria-hidden="true" />
                             )}
-                            {has ? "In box" : "Add"}
+                            {has ? t("In box") : t("Add")}
                           </span>
                         </button>
                       );
@@ -163,8 +167,8 @@ export function RecordDialog({
                     <input
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
-                      aria-label="New box name"
-                      placeholder="New box name"
+                      aria-label={t("New box name")}
+                      placeholder={t("New box name")}
                       required
                       className="min-h-11 min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-base sm:text-sm"
                     />
@@ -172,7 +176,7 @@ export function RecordDialog({
                       disabled={!newName.trim()}
                       className="min-h-11 rounded-md border border-primary px-3 text-sm text-primary hover:bg-primary hover:text-primary-foreground disabled:opacity-40"
                     >
-                      Create
+                      {t("Create")}
                     </button>
                   </form>
                 </section>

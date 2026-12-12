@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "catalog:replace-with-greatest-heat": "node scripts/replace-greatest-heat.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"

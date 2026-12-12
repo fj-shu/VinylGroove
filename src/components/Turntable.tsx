@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { useEffect, useRef, useState } from "react";
 import type { Record } from "@/lib/records";
 import { fmt } from "@/lib/records";
@@ -14,6 +15,8 @@ import {
 } from "./TurntableDeck";
 
 export function Turntable({ record }: { record: Record }) {
+  const { t } = useI18n();
+
   const [side, setSide] = useState<"A" | "B">("A");
   const [angle, setAngle] = useState(REST);
   const [pausedAngle, setPausedAngle] = useState(REST);
@@ -140,10 +143,10 @@ export function Turntable({ record }: { record: Record }) {
       <div className="record-player-summary">
         <div className="min-w-0">
           <p className="truncate font-display text-sm text-accent">
-            {trackIdx >= 0 ? `${side}${trackIdx + 1}. ${tracks[trackIdx]!.title}` : "Needle up"}
+            {trackIdx >= 0 ? `${side}${trackIdx + 1}. ${tracks[trackIdx]!.title}` : t("Needle up")}
           </p>
           <p className="text-xs text-muted-foreground">
-            {fmt(Math.floor(elapsed))} / {fmt(total)} · Side {side}
+            {fmt(Math.floor(elapsed))} / {fmt(total)} {t("· Side {0}", [side])}
           </p>
         </div>
         <button
@@ -151,7 +154,7 @@ export function Turntable({ record }: { record: Record }) {
           disabled={dragging || flipping || !record.sides[side === "A" ? "B" : "A"].length}
           className="shrink-0 rounded-md border border-primary px-4 py-2 font-display text-xs uppercase text-primary transition hover:bg-primary hover:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Flip to side {side === "A" ? "B" : "A"}
+          {t("Flip to side {0}", [side === "A" ? "B" : "A"])}
         </button>
       </div>
 
@@ -161,7 +164,7 @@ export function Turntable({ record }: { record: Record }) {
           onClick={() => jumpTo(trackIdx - 1)}
           className="rounded border px-3 py-2 text-sm disabled:opacity-40"
         >
-          Prev
+          {t("Prev")}
         </button>
         <button
           disabled={disabled}
@@ -171,7 +174,7 @@ export function Turntable({ record }: { record: Record }) {
           }}
           className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-40"
         >
-          {playing ? "Lift needle" : "Drop needle"}
+          {playing ? t("Lift needle") : t("Drop needle")}
         </button>
         <div className="flex gap-2">
           <button
@@ -179,13 +182,13 @@ export function Turntable({ record }: { record: Record }) {
             onClick={() => jumpTo(trackIdx + 1)}
             className="rounded border px-3 py-2 text-sm disabled:opacity-40"
           >
-            Next
+            {t("Next")}
           </button>
           <RecordCollect recordId={record.id} title={record.title} />
         </div>
       </div>
 
-      <ol aria-label={`Side ${side} tracks`} className="record-track-list">
+      <ol aria-label={t("Side {0} tracks", [side])} className="record-track-list">
         {tracks.map((t, i) => (
           <li key={i}>
             <button

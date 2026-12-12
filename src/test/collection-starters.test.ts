@@ -3,6 +3,28 @@ import { migrateStarterCollection } from "@/lib/collection";
 import { getRecord } from "@/lib/records";
 
 describe("Collection starter selections", () => {
+  it("removes only the deleted album from every box without replacing personal selections", () => {
+    const saved = [
+      {
+        id: "first",
+        name: "First Crate",
+        recordIds: ["dragongroove.feng-ji-xu-chui", "dragongroove.blonde"],
+      },
+      {
+        id: "personal",
+        name: "Personal",
+        recordIds: ["dragongroove.greatest-heat", "dragongroove.feng-ji-xu-chui"],
+      },
+    ];
+    const migrated = migrateStarterCollection(saved);
+    expect(migrated.map((box) => box.recordIds)).toEqual([
+      ["dragongroove.blonde"],
+      ["dragongroove.greatest-heat"],
+    ]);
+    expect(saved[0]!.recordIds).toHaveLength(2);
+    expect(migrateStarterCollection(migrated)).toEqual(migrated);
+  });
+
   it("replaces old starter slots while preserving personal selections, names and other boxes", () => {
     const saved = [
       {

@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import * as sp from "@/lib/spotify";
@@ -37,6 +38,8 @@ export function SpotifyTurntable({ record }: { record: VinylRecord }) {
 }
 
 function SpotifyExperience({ record }: { record?: VinylRecord }) {
+  const { t, te } = useI18n();
+
   const navigate = useNavigate();
   const recordId = record?.id;
   const playbackMode = !!recordId;
@@ -550,7 +553,7 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
 
   return (
     <section
-      aria-label={playbackMode ? "Spotify playback" : "Spotify search"}
+      aria-label={playbackMode ? t("Spotify playback") : t("Spotify search")}
       className="spotify-panel min-w-0 space-y-6"
     >
       <SpotifyAccessDialog open={accessRequestOpen} onOpenChange={setAccessRequestOpen} />
@@ -559,7 +562,7 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
           role="alert"
           className="rounded border border-destructive/40 bg-card p-4 text-sm text-destructive"
         >
-          {error}
+          {te(error)}
         </p>
       )}
       {checking ? (
@@ -568,7 +571,7 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
           className="flex items-center gap-3 rounded-xl border bg-card p-6 text-sm text-muted-foreground"
         >
           <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden="true" />
-          Connecting…
+          {t("Connecting…")}
         </div>
       ) : !authed ? (
         <SpotifyConnect
@@ -595,13 +598,13 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
               <div className="spotify-connection">
                 <p role="status">
                   <span className="spotify-connected-dot" aria-hidden="true" />
-                  Connected
+                  {t("Connected")}
                 </p>
                 <button
                   onClick={disconnect}
                   className="min-h-10 text-xs text-muted-foreground underline underline-offset-4"
                 >
-                  Disconnect Spotify
+                  {t("Disconnect Spotify")}
                 </button>
               </div>
             </div>
@@ -627,16 +630,16 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
                     <div>
                       <p role="status" className="text-sm font-medium">
                         {connectionPhase === "failed"
-                          ? "Connection lost"
+                          ? t("Connection lost")
                           : loading
-                            ? "Loading album…"
+                            ? t("Loading album…")
                             : deviceId
-                              ? "Connected"
-                              : "Connecting…"}
+                              ? t("Connected")
+                              : t("Connecting…")}
                       </p>
                       {deviceId && !loading && connectionPhase !== "failed" && (
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {album ? "Drop the needle to play." : "Choose an album below."}
+                          {album ? t("Drop the needle to play.") : t("Choose an album below.")}
                         </p>
                       )}
                     </div>
@@ -646,13 +649,13 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
                       onClick={reconnect}
                       className="min-h-10 rounded-md border border-primary bg-primary px-3 text-xs text-primary-foreground"
                     >
-                      Reconnect turntable
+                      {t("Reconnect turntable")}
                     </button>
                   )}
                 </div>
                 <details className="text-xs">
                   <summary className="flex min-h-10 cursor-pointer items-center text-muted-foreground underline underline-offset-4">
-                    Connection options
+                    {t("Connection options")}
                   </summary>
                   <div className="flex flex-wrap items-center gap-2 pt-2">
                     <button
@@ -660,28 +663,28 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
                       onClick={() => void diagnose()}
                       className="min-h-10 rounded-md px-3 text-primary underline underline-offset-4 hover:bg-muted disabled:opacity-50"
                     >
-                      {diagnosing ? "Checking…" : "Check connection"}
+                      {diagnosing ? t("Checking…") : t("Check connection")}
                     </button>
                     {!needsReconnect && (
                       <button
                         onClick={reconnect}
                         className="min-h-10 rounded-md border px-3 hover:bg-muted"
                       >
-                        Reconnect turntable
+                        {t("Reconnect turntable")}
                       </button>
                     )}
                     <button
                       onClick={disconnect}
                       className="min-h-10 rounded-md px-3 text-muted-foreground underline underline-offset-4 hover:bg-muted"
                     >
-                      Disconnect Spotify
+                      {t("Disconnect Spotify")}
                     </button>
                   </div>
                 </details>
               </div>
               {diagnostics && (
                 <div className="space-y-3 rounded border bg-card p-4 text-sm">
-                  <p role="status">{diagnostics.recommendation}</p>
+                  <p role="status">{t(diagnostics.recommendation)}</p>
                   {(diagnostics.media.drm === "blocked" ||
                     diagnostics.media.drm === "unavailable") && (
                     <a
@@ -690,14 +693,16 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
                       rel="noreferrer"
                       className="block text-primary underline"
                     >
-                      Chrome protected content settings ↗
+                      {t("Chrome protected content settings ↗")}
                     </a>
                   )}
                   <p className="text-xs text-muted-foreground">
-                    This report contains no tokens, emails or device IDs.
+                    {t("This report contains no tokens, emails or device IDs.")}
                   </p>
                   <details>
-                    <summary className="cursor-pointer text-primary">Connection details</summary>
+                    <summary className="cursor-pointer text-primary">
+                      {t("Connection details")}
+                    </summary>
                     <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs">
                       {JSON.stringify(diagnostics, null, 2)}
                     </pre>
@@ -715,7 +720,9 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
                     }}
                     className="text-primary underline"
                   >
-                    {diagnosticsCopied ? "Copied connection report" : "Copy connection report"}
+                    {diagnosticsCopied
+                      ? t("Copied connection report")
+                      : t("Copy connection report")}
                   </button>
                 </div>
               )}
@@ -726,11 +733,11 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
               {recordId && (
                 <p className="text-xs text-muted-foreground">
                   {isSpotifyCollectionRecord(recordId)
-                    ? "This Spotify album is saved in this browser."
+                    ? t("This Spotify album is saved in this browser.")
                     : record?.catalog?.spotifyAlbumId
-                      ? "A shared Spotify album is linked to this record."
-                      : "Spotify album linked to this record in this browser."}{" "}
-                  Playback uses Spotify's track list and timing.
+                      ? t("A shared Spotify album is linked to this record.")
+                      : t("Spotify album linked to this record in this browser.")}{" "}
+                  {t("Playback uses Spotify's track list and timing.")}
                 </p>
               )}
               <SpotifyRecordPlayer
@@ -751,8 +758,10 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
                 <div className="space-y-3">
                   <p>
                     {connectionPhase === "failed"
-                      ? "Your album is loaded, but the Spotify playback device could not connect. Reconnect or check the connection above."
-                      : "Your album is loaded. Waiting for the Spotify playback device."}
+                      ? t(
+                          "Your album is loaded, but the Spotify playback device could not connect. Reconnect or check the connection above.",
+                        )
+                      : t("Your album is loaded. Waiting for the Spotify playback device.")}
                   </p>
                   <a
                     href={`https://open.spotify.com/album/${album.id}`}
@@ -760,18 +769,18 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
                     rel="noreferrer"
                     className="inline-block text-primary underline"
                   >
-                    Open album in Spotify ↗
+                    {t("Open album in Spotify ↗")}
                   </a>
                 </div>
               ) : savedAlbum ? (
                 <>
-                  Loading your linked Spotify edition independently of the playback device.{" "}
+                  {t("Loading your linked Spotify edition independently of the playback device.")}{" "}
                   <button
                     disabled={loading}
                     onClick={() => void loadAlbum(savedAlbum, false, false)}
                     className="text-primary underline disabled:opacity-50"
                   >
-                    Retry loading
+                    {t("Retry loading")}
                   </button>
                 </>
               ) : null}
@@ -781,9 +790,9 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
             <h2 className="font-display text-base">
               {recordId
                 ? album
-                  ? "Choose a different Spotify edition"
-                  : "Find this record on Spotify"
-                : "Find a Spotify album"}
+                  ? t("Choose a different Spotify edition")
+                  : t("Find this record on Spotify")
+                : t("Find a Spotify album")}
             </h2>
             <form
               onSubmit={(event) => {
@@ -793,41 +802,51 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
               className="spotify-search-form"
             >
               <label className="sr-only" htmlFor="spotify-album-search">
-                Search albums or paste a Spotify album link
+                {t("Search albums or paste a Spotify album link")}
               </label>
               <input
                 id="spotify-album-search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Album / artist, or Spotify album link…"
+                placeholder={t("Album / artist, or Spotify album link…")}
                 className="min-w-0 flex-1 rounded border border-input bg-background px-3 py-2 text-sm"
               />
               <button
                 disabled={searching || !query.trim()}
                 className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-40"
               >
-                {searching ? "Searching…" : "Search"}
+                {searching ? t("Searching…") : t("Search")}
               </button>
             </form>
             {searched && !albums.length && (
               <p role="status" className="text-sm text-muted-foreground">
-                No Spotify albums found. Try the artist and a shorter title, or paste the album's
-                Spotify link. Availability can vary by region and release date.
+                {t(
+                  "No Spotify albums found. Try the artist and a shorter title, or paste the album's Spotify link. Availability can vary by region and release date.",
+                )}
               </p>
             )}
-            <section aria-label="Spotify album search results" className="spotify-album-results">
+            <section
+              aria-label={t("Spotify album search results")}
+              className="spotify-album-results"
+            >
               {albums.map((item) => (
                 <button
                   key={item.id}
                   onClick={() => void loadAlbum(item.id, true, true)}
                   disabled={(playbackMode && !deviceId) || loading || item.id === album?.id}
                   className="spotify-result"
-                  aria-label={`${recordId ? "Use this edition" : "Play album"}: ${item.name} by ${item.artists.map((artist) => artist.name).join(", ")}${item.release_date ? ` · ${item.release_date.slice(0, 4)}` : ""}${item.total_tracks !== undefined ? ` · ${item.total_tracks} tracks` : ""}`}
+                  aria-label={t("{0}: {1} by {2}{3}{4}", [
+                    t(recordId ? "Use this edition" : "Play album"),
+                    item.name,
+                    item.artists.map((artist) => artist.name).join(", "),
+                    item.release_date ? ` · ${item.release_date.slice(0, 4)}` : "",
+                    item.total_tracks !== undefined ? t(" · {0} tracks", [item.total_tracks]) : "",
+                  ])}
                 >
                   {item.images[0] ? (
                     <img
                       src={item.images[0].url}
-                      alt={`${item.name} cover`}
+                      alt={t("{0} cover", [item.name])}
                       loading="lazy"
                       className="spotify-result-cover shadow-record"
                     />
@@ -843,7 +862,7 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
                 onClick={() => void search(nextOffset)}
                 className="text-sm text-primary underline disabled:opacity-50"
               >
-                More results
+                {t("More results")}
               </button>
             )}
             {!recordId && (
@@ -862,7 +881,7 @@ function SpotifyExperience({ record }: { record?: VinylRecord }) {
       )}
       {notice && (
         <p role="status" className="text-sm text-muted-foreground">
-          {notice}
+          {t(notice)}
         </p>
       )}
     </section>

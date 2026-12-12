@@ -1,0 +1,29 @@
+{
+  "total": 20,
+  "rock": [
+    {
+      "note": "",
+      "genre": "Rock",
+      "albumId": "dragongroove.norman-fucking-rockwell"
+    },
+    {
+      "note": "",
+      "genre": "Rock",
+      "albumId": "dragongroove.greatest-heat"
+    }
+  ],
+  "retiredResolvable": false,
+  "album": {
+    "id": "dragongroove.greatest-heat",
+    "title": "大熱",
+    "artist": "張國榮",
+    "year": 2000,
+    "label": "Universal Music / 環球唱片",
+    "tracks": 12,
+    "artwork": "/covers/dragongroove/greatest-heat.jpg",
+    "everPublished": true
+  },
+  "other19EntriesUnchanged": true,
+  "shopNameUnchanged": true,
+  "shopDescriptionUnchanged": true
+}

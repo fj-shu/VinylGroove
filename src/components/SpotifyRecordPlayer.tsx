@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type PlaybackState, type SpotifyPlayer } from "@/lib/spotify";
 import {
@@ -49,6 +50,8 @@ export function SpotifyRecordPlayer({
   recordId,
   onDeviceUnavailable,
 }: Props) {
+  const { t, te } = useI18n();
+
   const sides = useMemo(() => splitAlbumSides(album.tracks), [album.tracks]);
   const [side, setSide] = useState<Side>("A");
   const [playback, setPlayback] = useState<PlaybackState | null>(null);
@@ -317,7 +320,11 @@ export function SpotifyRecordPlayer({
 
   const cover = album.images[0]?.url;
   const artwork = cover ? (
-    <img src={cover} alt={`${album.name} album cover`} className="h-full w-full object-contain" />
+    <img
+      src={cover}
+      alt={t("{0} album cover", [album.name])}
+      className="h-full w-full object-contain"
+    />
   ) : (
     <div className="flex h-full items-center justify-center bg-muted font-display text-accent">
       {album.name}
@@ -339,11 +346,11 @@ export function SpotifyRecordPlayer({
     : elapsed;
 
   return (
-    <section aria-label="Spotify vinyl player" className="spotify-vinyl-player">
+    <section aria-label={t("Spotify vinyl player")} className="spotify-vinyl-player">
       {showHeading && (
         <div className="mb-8">
           <p className="font-display text-xs uppercase tracking-widest text-primary">
-            Now on the platter · Spotify
+            {t("Now on the platter · Spotify")}
           </p>
           <h2 className="mt-2 text-3xl font-bold">{album.name}</h2>
           <p className="text-muted-foreground">
@@ -353,7 +360,7 @@ export function SpotifyRecordPlayer({
       )}
       {!!album.unavailableTracks && (
         <p role="status" className="mt-2 text-xs text-accent">
-          {album.unavailableTracks} unavailable track(s) omitted in your Spotify region.
+          {album.unavailableTracks} {t(" unavailable track(s) omitted in your Spotify region.")}
         </p>
       )}
       <div className="play-layout">
@@ -402,14 +409,14 @@ export function SpotifyRecordPlayer({
             <div className="min-w-0">
               <p className="truncate font-display text-sm text-accent">
                 {ended
-                  ? "End of side"
+                  ? t("End of side")
                   : trackIndex >= 0
                     ? `${side}${trackIndex + 1}. ${tracks[trackIndex]!.name}`
-                    : "Needle up"}
+                    : t("Needle up")}
               </p>
               <p className="text-xs text-muted-foreground">
-                {fmt(Math.floor(shownElapsed / 1000))} / {fmt(Math.floor(total / 1000))} · Side{" "}
-                {side}
+                {fmt(Math.floor(shownElapsed / 1000))} / {fmt(Math.floor(total / 1000))}{" "}
+                {t("· Side {0}", [side])}
               </p>
             </div>
             <button
@@ -417,7 +424,7 @@ export function SpotifyRecordPlayer({
               disabled={disabled || !sides.B.length || dragging}
               className="shrink-0 rounded-md border border-primary px-4 py-2 font-display text-xs uppercase text-primary transition hover:bg-primary hover:text-primary-foreground disabled:opacity-40"
             >
-              Flip to side {side === "A" ? "B" : "A"}
+              {t("Flip to side {0}", [side === "A" ? "B" : "A"])}
             </button>
           </div>
           <div className="record-player-controls">
@@ -426,7 +433,7 @@ export function SpotifyRecordPlayer({
               onClick={() => void playAt(side, trackIndex - 1)}
               className="rounded border px-3 py-2 text-sm disabled:opacity-40"
             >
-              Prev
+              {t("Prev")}
             </button>
             <button
               disabled={disabled || dragging || !tracks.length}
@@ -441,7 +448,7 @@ export function SpotifyRecordPlayer({
               }}
               className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-40"
             >
-              {playing ? "Lift needle" : "Drop needle"}
+              {playing ? t("Lift needle") : t("Drop needle")}
             </button>
             <div className="flex gap-2">
               <button
@@ -449,12 +456,12 @@ export function SpotifyRecordPlayer({
                 onClick={() => void playAt(side, trackIndex + 1)}
                 className="rounded border px-3 py-2 text-sm disabled:opacity-40"
               >
-                Next
+                {t("Next")}
               </button>
               <SpotifyCollect album={album} recordId={recordId} />
             </div>
           </div>
-          <ol aria-label={`Side ${side} tracks`} className="record-track-list">
+          <ol aria-label={t("Side {0} tracks", [side])} className="record-track-list">
             {tracks.map((t, i) => (
               <li key={t.uri}>
                 <button
@@ -479,7 +486,7 @@ export function SpotifyRecordPlayer({
           </ol>
           {error && (
             <p role="alert" className="w-full max-w-[460px] text-sm text-destructive">
-              {error}
+              {te(error)}
             </p>
           )}
         </PlayerSurface>
@@ -488,10 +495,10 @@ export function SpotifyRecordPlayer({
             key={album.id}
             record={sleeve}
             artwork={artwork}
-            footer={`${album.label || "Spotify"} · Virtual vinyl edition`}
+            footer={`${album.label || "Spotify"} · ${t("Virtual vinyl edition")}`}
           />
           <SleeveMetadata
-            edition={`${sleeve.year} · ${album.tracks.length} tracks · Virtual A/B sides`}
+            edition={t("{0} · {1} tracks · Virtual A/B sides", [sleeve.year, album.tracks.length])}
             label={album.label || ""}
           />
           <a
@@ -500,7 +507,7 @@ export function SpotifyRecordPlayer({
             rel="noreferrer"
             className="block text-center text-xs text-primary underline"
           >
-            Open album on Spotify ↗
+            {t("Open album on Spotify ↗")}
           </a>
         </aside>
       </div>

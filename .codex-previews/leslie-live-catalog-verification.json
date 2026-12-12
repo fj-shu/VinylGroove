@@ -1,0 +1,35 @@
+{
+  "total": 20,
+  "added": [
+    {
+      "note": "",
+      "genre": "Rock",
+      "albumId": "dragongroove.feng-ji-xu-chui"
+    }
+  ],
+  "existingEntriesUnchanged": true,
+  "nameUnchanged": true,
+  "descriptionUnchanged": true,
+  "rock": [
+    {
+      "note": "",
+      "genre": "Rock",
+      "albumId": "dragongroove.norman-fucking-rockwell"
+    },
+    {
+      "note": "",
+      "genre": "Rock",
+      "albumId": "dragongroove.feng-ji-xu-chui"
+    }
+  ],
+  "album": {
+    "id": "dragongroove.feng-ji-xu-chui",
+    "title": "風繼續吹",
+    "artist": "Leslie Cheung",
+    "year": 1983,
+    "label": "華星唱片",
+    "tracks": 12,
+    "artwork": true,
+    "everPublished": true
+  }
+}

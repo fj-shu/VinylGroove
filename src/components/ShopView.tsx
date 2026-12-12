@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/language-context";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { WORLD, type Record as Rec } from "@/lib/records";
@@ -7,6 +8,8 @@ import { RecordDialog } from "./RecordDialog";
 import { useCatalogRecords } from "@/lib/catalog-client";
 
 export function ShopView({ detail, preview = false }: { detail: PublicShop; preview?: boolean }) {
+  const { t } = useI18n();
+
   const { store } = detail;
   const fresh = useCatalogRecords(preview ? [] : detail.records.map((r) => r.id), detail.records);
   const records = detail.records.map((record) => ({
@@ -20,7 +23,7 @@ export function ShopView({ detail, preview = false }: { detail: PublicShop; prev
     <div className="record-page home-container shop-page">
       {preview && (
         <p role="status" className="mb-5 rounded border border-primary p-4 text-sm text-primary">
-          Private draft preview — visitors cannot see these changes until you publish.
+          {t("Private draft preview — visitors cannot see these changes until you publish.")}
         </p>
       )}
       <Link
@@ -28,20 +31,24 @@ export function ShopView({ detail, preview = false }: { detail: PublicShop; prev
         search={{ continent, country: store.country, city: store.city }}
         className="font-display text-xs text-muted-foreground"
       >
-        ← Shops in {store.city}
+        {t("← Shops in ")}
+        {t(store.city)}
       </Link>
       <h1 className="page-title mt-3">{store.name}</h1>
       <p className="text-muted-foreground">
-        {store.city}, {store.country} · {store.vibe}
+        {t(store.city)}, {t(store.country)} · {t(store.vibe)}
       </p>
       {store.recordCount !== undefined && (
         <p className="mt-3 text-xs text-primary">
-          {store.recordCount} curated albums · Virtual record shop · Spotify or simulated audio
+          {store.recordCount}{" "}
+          {t(" curated albums · Virtual record shop · Spotify or simulated audio")}
         </p>
       )}
       {detail.archived && !preview ? (
         <p role="status" className="mt-8 rounded border p-6">
-          This shop has been archived. Albums you collected are still available in your collection.
+          {t(
+            "This shop has been archived. Albums you collected are still available in your collection.",
+          )}
         </p>
       ) : (
         <div className="mt-10 space-y-12">
@@ -51,7 +58,8 @@ export function ShopView({ detail, preview = false }: { detail: PublicShop; prev
               <Crate key={genre} genre={genre} records={crate} onPick={setSelected} />
             ) : (
               <p key={genre} className="text-sm text-muted-foreground">
-                {genre}: no albums in this crate yet.
+                {t(genre === "World" ? "genre.World" : genre)}
+                {t(": no albums in this crate yet.")}
               </p>
             );
           })}
@@ -77,13 +85,15 @@ function Crate({
   records: Rec[];
   onPick: (r: Rec) => void;
 }) {
+  const { t } = useI18n();
+
   const [front, setFront] = useState(0);
   return (
     <section>
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-xl font-bold">{genre}</h2>
+        <h2 className="text-xl font-bold">{t(genre === "World" ? "genre.World" : genre)}</h2>
         <span className="font-display text-xs text-muted-foreground">
-          {front + 1} / {records.length} · hover to flip through
+          {front + 1} / {records.length} {t(" · hover to flip through")}
         </span>
       </div>
       <div className="relative isolate rounded-lg bg-wood p-4 pb-0 shadow-deep">
@@ -103,7 +113,7 @@ function Crate({
                     ? "translateY(-28px) rotate(-2deg)"
                     : `translateY(${Math.min(Math.abs(i - front) * 2, 12)}px) rotate(${i < front ? -6 : 4}deg)`,
                 }}
-                aria-label={`${r.title} by ${r.artist}`}
+                aria-label={t("{0} by {1}", [r.title, r.artist])}
               >
                 <RecordCover
                   record={r}

@@ -12,7 +12,7 @@ export function catalogSeed() {
       artworkUrl: album.artworkUrl,
       tracks: album.tracks,
       sources: album.sources,
-      note: `${album.editionNote} Static catalog snapshot: 2026-11-04.`,
+      note: `${album.editionNote} Static catalog snapshot: ${album.catalogCheckedOn ?? "2026-11-04"}.`,
     };
     return {
       id: `dragongroove.${album.key}`,
